@@ -58,7 +58,7 @@ const ExportMenu = () => {
 
   return (
     <div className="menu-root" ref={root}>
-      <Button variant="primary" icon="download" aria-expanded={open} aria-haspopup="menu" loading={!!busy} onClick={() => setOpen((o) => !o)}>
+      <Button variant="primary" icon="download" collapse aria-label="Export" aria-expanded={open} aria-haspopup="menu" loading={!!busy} onClick={() => setOpen((o) => !o)}>
         Export
       </Button>
       {open && (
