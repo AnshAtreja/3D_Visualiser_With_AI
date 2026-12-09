@@ -1,8 +1,11 @@
-import CustomButton from "./CustomButton"
-import AIPicker from "./AIPicker"
-import ColorPicker from "./ColorPicker"
-import FilePicker from "./FilePicker"
-import Tab from "./Tab"
+import AIPanel from './AIPanel'
+import Button from './Button'
+import ColorPanel from './ColorPanel'
+import ExportMenu from './ExportMenu'
+import Icon from './Icon'
+import LayersPanel from './LayersPanel'
+import Logo from './Logo'
+import TextPanel from './TextPanel'
+import UploadPanel from './UploadPanel'
 
-
-export { CustomButton, AIPicker, ColorPicker, FilePicker, Tab }
+export { AIPanel, Button, ColorPanel, ExportMenu, Icon, LayersPanel, Logo, TextPanel, UploadPanel }

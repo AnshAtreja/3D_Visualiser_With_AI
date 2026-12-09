@@ -16,5 +16,12 @@ module.exports = {
       'warn',
       { allowConstantExport: true },
     ],
+    // Plain JS project without PropTypes.
+    'react/prop-types': 'off',
+    // react-three-fiber elements take three.js props.
+    'react/no-unknown-property': [
+      'error',
+      { ignore: ['castShadow', 'geometry', 'material', 'material-roughness', 'dispose', 'position', 'rotation', 'scale', 'intensity'] },
+    ],
   },
 }

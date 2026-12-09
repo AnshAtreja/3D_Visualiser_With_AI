@@ -1,0 +1,4 @@
+# Canvas tote bag, Z-up, metres. Front is -Y.
+bag = box(0.36, 0.06, 0.40, z0=0) | bevel(vertical, 0.012, segs=3) | smooth(angle=40)
+handle_front = arc_tube(center=(0, -0.022, 0.395), rx=0.085, rz=0.19, start=0, end=180, r=0.007) | smooth(angle=40)
+handle_back = arc_tube(center=(0, 0.022, 0.395), rx=0.085, rz=0.19, start=0, end=180, r=0.007) | smooth(angle=40)

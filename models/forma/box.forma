@@ -1,0 +1,3 @@
+# Two-piece gift box with a lid, Z-up, metres.
+base = box(0.20, 0.20, 0.11, z0=0) | bevel(vertical, 0.004, segs=2) | smooth(angle=40)
+lid = box(0.206, 0.206, 0.035, z0=0.09) | bevel(all, 0.003, segs=2) | smooth(angle=40)
