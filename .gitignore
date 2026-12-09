@@ -1,3 +1,6 @@
 node_modules/
 __tests__
-server/.env
+.env
+.env.local
+dist/
+.DS_Store

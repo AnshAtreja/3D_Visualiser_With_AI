@@ -1,185 +1,240 @@
-import React, { useState } from 'react'
-import { useSnapshot } from 'valtio'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useSnapshot } from 'valtio'
 
 import state from '../store'
-import { downloadCanvasToImage, reader } from '../config/helpers'
-import { EditorTabs, FilterTabs, DecalTypes } from '../config/constants'
-import { fadeAnimation, slideAnimation } from '../config/motion'
+import {
+  canRedo,
+  canUndo,
+  copyDesignTo,
+  duplicateLayer,
+  findLayer,
+  record,
+  redo,
+  removeLayer,
+  setPlacement,
+  setProduct,
+  undo,
+} from '../store/actions'
+import { ProductList, Products } from '../config/products'
+import { getAIStatus } from '../config/api'
+import { fade, slide } from '../config/motion'
+import { AIPanel, Button, ColorPanel, ExportMenu, Icon, LayersPanel, TextPanel, UploadPanel } from '../components'
 
-import { AIPicker, ColorPicker, CustomButton, FilePicker, Tab} from '../components'
+const Tabs = [
+  { id: 'color', label: 'Color', icon: 'palette' },
+  { id: 'upload', label: 'Image', icon: 'image' },
+  { id: 'text', label: 'Text', icon: 'text' },
+  { id: 'ai', label: 'AI', icon: 'sparkle' },
+  { id: 'layers', label: 'Layers', icon: 'layers' },
+]
 
-const Customizer = () => {  
+const isTyping = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
+
+// Undo/redo, delete, duplicate and nudge the selected print from the keyboard.
+function useShortcuts(active) {
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e) => {
+      const mod = e.metaKey || e.ctrlKey
+      if (mod && e.key.toLowerCase() === 'z') {
+        if (isTyping(document.activeElement)) return
+        e.preventDefault()
+        e.shiftKey ? redo() : undo()
+        return
+      }
+      if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault()
+        redo()
+        return
+      }
+      if (isTyping(document.activeElement) || !state.selectedLayerId) return
+      const id = state.selectedLayerId
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault()
+        removeLayer(id)
+      } else if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault()
+        duplicateLayer(id)
+      } else if (e.key.startsWith('Arrow')) {
+        const layer = findLayer(id)
+        if (!layer) return
+        e.preventDefault()
+        const step = e.shiftKey ? 0.05 : 0.01
+        record(`nudge:${id}`)
+        if (e.key === 'ArrowLeft') layer.x = Math.max(0, layer.x - step)
+        if (e.key === 'ArrowRight') layer.x = Math.min(1, layer.x + step)
+        if (e.key === 'ArrowUp') layer.y = Math.max(0, layer.y - step)
+        if (e.key === 'ArrowDown') layer.y = Math.min(1, layer.y + step)
+      } else if (e.key === 'Escape') {
+        state.selectedLayerId = null
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
+}
+
+const ProductSwitcher = () => {
   const snap = useSnapshot(state)
+  const [copyFrom, setCopyFrom] = useState(null)
 
-  const [file, setFile] = useState('')
-
-  const [userPrompt, setPrompt] = useState('')
-  const [generatingImg, setGeneratingImg] = useState('false')
-
-  const [activeEditorTab, setActiveEditorTab] = useState("")
-  const [activeFilterTab, setActiveFilterTab] = useState({
-    logoShirt: true,
-    stylishShirt: true,
-  })
-
-  const handleTabClick = (tabName) => {
-    setActiveEditorTab((prevTab) => (prevTab === tabName ? null : tabName));
-  };
-
-  const handleSubmit = async (type) => {
-    if(!userPrompt) return alert("Please enter a prompt")
-    try{
-      setGeneratingImg(true)
-
-      const response = await fetch('http://localhost:8080/api/img/generate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          userPrompt,
-        })
-      })
-
-      const data = await response.json()
-
-      handleDecals(type, `data:image/png;base64,${data.photo}`)
-      }catch(error){
-        alert(error)
-      } finally {
-        setGeneratingImg(false)
-        setActiveEditorTab("")
-      }
-  }
-
-  const generateTabContent = () => {
-    switch (activeEditorTab) { 
-      case "colorpicker":
-          return <ColorPicker/>
-      case "filepicker":
-        return <FilePicker
-          file={file}
-          setFile={setFile}
-          readFile={readFile}
-        />
-      case "aipicker":
-        return <AIPicker
-          prompt={userPrompt}
-          setPrompt={setPrompt}
-          generatingImg={generatingImg}
-          handleSubmit={handleSubmit}
-        />
-      default:
-        return null
-    }
-  }
-
-  const handlePurchase = () => {
-    const canvas = document.querySelector("canvas");
-    const dataURL = canvas.toDataURL();
-    state.generatedImageUrl = dataURL
-    state.current = 'payment'
-    console.log("Button clicked")
-  }
-
-  const handleDecals = (type, result) => {
-    const decalType = DecalTypes[type]
-
-    state[decalType.stateProperty] = result
-
-    if(!activeFilterTab[decalType.filterTab]) {
-      handleActiveFilterTab(decalType.filterTab)
-    }
-  }
-
-  const handleActiveFilterTab = (tabName) => {
-    switch(tabName){
-      case "logoShirt":
-        state.isLogoTexture = !activeFilterTab[tabName];
-        break;
-      case "stylishShirt":
-        state.isFullTexture = !activeFilterTab[tabName];
-        break;
-      case "downloadShirt":
-        downloadCanvasToImage()
-        break
-      case "purchaseModel":
-        handlePurchase()
-        break;
-      default:
-        state.isfullTexture = false
-        state.isLogoTexture = true
-        break;
-    }
-
-    setActiveFilterTab((prevState)=>{
-      return {
-        ...prevState,
-        [tabName]: !prevState[tabName]
-      }
-    })
-  }
-
-  const readFile = (type) => {
-    reader(file)
-      .then((result) => {
-        handleDecals(type, result)
-        setActiveEditorTab("")
-      })
+  const switchTo = (id) => {
+    if (id === snap.model) return
+    const hasDesign = state.designs[snap.model].layers.length > 0
+    const targetEmpty = state.designs[id].layers.length === 0
+    setCopyFrom(hasDesign && targetEmpty ? { from: snap.model, to: id } : null)
+    setProduct(id)
   }
 
   return (
+    <div className="product-switch">
+      <div className="segmented" role="radiogroup" aria-label="Product">
+        {ProductList.map((p) => (
+          <button key={p.id} type="button" role="radio" aria-checked={snap.model === p.id} title={p.label} onClick={() => switchTo(p.id)}>
+            <Icon name={p.icon} size={18} />
+            <span className="segmented-label">{p.label}</span>
+          </button>
+        ))}
+      </div>
+      {copyFrom && snap.model === copyFrom.to && (
+        <div className="copy-offer" role="status">
+          <span>Bring your {Products[copyFrom.from].label.toLowerCase()} design over?</span>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setProduct(copyFrom.from)
+              copyDesignTo(copyFrom.to)
+              setProduct(copyFrom.to)
+              setCopyFrom(null)
+            }}
+          >
+            Copy it
+          </Button>
+          <Button variant="ghost" icon="close" aria-label="Dismiss" onClick={() => setCopyFrom(null)} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+const Customizer = () => {
+  const snap = useSnapshot(state)
+  const product = Products[snap.model]
+  const [activeTab, setActiveTab] = useState('color')
+  const [aiStatus, setAIStatus] = useState(null)
+  const tabRefs = useRef({})
+
+  const isOpen = snap.current === 'customizer'
+  useShortcuts(isOpen)
+
+  useEffect(() => {
+    if (!isOpen) return
+    let cancelled = false
+    getAIStatus()
+      .then((status) => !cancelled && setAIStatus(status))
+      .catch((err) => !cancelled && setAIStatus({ ready: false, error: err.message }))
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen])
+
+  // Picking a print on the model opens its settings.
+  useEffect(() => {
+    if (snap.selectedLayerId) setActiveTab('layers')
+  }, [snap.selectedLayerId])
+
+  const showLayers = () => setActiveTab('layers')
+
+  const onTabKeyDown = (e) => {
+    const index = Tabs.findIndex((t) => t.id === activeTab)
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const next = Tabs[(index + step + Tabs.length) % Tabs.length].id
+    setActiveTab(next)
+    tabRefs.current[next]?.focus()
+  }
+
+  // Re-render undo buttons when history changes.
+  void snap.historyVersion
+  const layerCount = snap.designs[snap.model].layers.length
+
+  return (
     <AnimatePresence>
-      {snap.current === 'customizer' && (
-        <>
-          <motion.div
-            key="custom"
-            className="absolute top-0 left-0 z-10"
-            {...slideAnimation('left')}
-          >
-            <div className='flex items-center min-h-screen'>
-              <div className='editortabs-container tabs'>
-                {EditorTabs.map((tab) => (
-                  <Tab
-                    key={tab.name}
-                    tab={tab}
-                    handleClick={()=>{handleTabClick(tab.name)}}
-                  />
-                ))}
-                {generateTabContent()}
-              </div>
+      {isOpen && (
+        <motion.section key="customizer" className="overlay" aria-label={`${product.label} designer`} {...fade}>
+          <header className="topbar">
+            <div className="topbar-group">
+              <Button variant="ghost" icon="back" collapse onClick={() => (state.current = 'home')}>
+                Back
+              </Button>
+              <ProductSwitcher />
             </div>
+            <div className="topbar-group">
+              <div className="history-buttons">
+                <Button variant="ghost" icon="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo()} onClick={undo} />
+                <Button variant="ghost" icon="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo()} onClick={redo} />
+              </div>
+              <ExportMenu />
+            </div>
+          </header>
+
+          <div className="workspace passthrough">
+            <motion.aside className="tool-panel interactive" aria-label="Design tools" {...slide('left')}>
+              <div className="tabs" role="tablist" aria-label="Design tools" onKeyDown={onTabKeyDown}>
+                {Tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    ref={(el) => (tabRefs.current[tab.id] = el)}
+                    id={`tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    className="tab"
+                    aria-selected={activeTab === tab.id}
+                    aria-controls={`panel-${tab.id}`}
+                    tabIndex={activeTab === tab.id ? 0 : -1}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <Icon name={tab.icon} size={18} />
+                    <span>{tab.label}</span>
+                    {tab.id === 'layers' && layerCount > 0 && <span className="tab-count tabular">{layerCount}</span>}
+                  </button>
+                ))}
+              </div>
+
+              <div id="panel-color" role="tabpanel" aria-labelledby="tab-color" className="tab-panel" hidden={activeTab !== 'color'}>
+                <ColorPanel />
+              </div>
+              <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" className="tab-panel" hidden={activeTab !== 'upload'}>
+                <UploadPanel onDone={showLayers} />
+              </div>
+              <div id="panel-text" role="tabpanel" aria-labelledby="tab-text" className="tab-panel" hidden={activeTab !== 'text'}>
+                <TextPanel onDone={showLayers} />
+              </div>
+              <div id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" className="tab-panel" hidden={activeTab !== 'ai'}>
+                <AIPanel status={aiStatus} onDone={showLayers} />
+              </div>
+              <div id="panel-layers" role="tabpanel" aria-labelledby="tab-layers" className="tab-panel" hidden={activeTab !== 'layers'}>
+                <LayersPanel />
+              </div>
+            </motion.aside>
+          </div>
+
+          <motion.div className="placebar" {...slide('up')}>
+            <div className="segmented segmented-float" role="radiogroup" aria-label="Print area">
+              {Object.entries(product.placements).map(([id, p]) => (
+                <button key={id} type="button" role="radio" aria-checked={snap.activePlacement === id} onClick={() => setPlacement(id)}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <label className="guides-toggle">
+              <input type="checkbox" checked={snap.showGuides} onChange={(e) => (state.showGuides = e.target.checked)} />
+              Show print area
+            </label>
           </motion.div>
-          <motion.div
-            className='absolute z-10 top-5 right-5'
-            {...fadeAnimation}
-          >
-              <CustomButton
-                type="filled"
-                title="Go Back"
-                handleClick={() => {
-                  state.current = 'home';
-                  state.model = null;
-                }}
-                customStyles="w-fit px-4 py-2.5 font-bold text-sm"
-              />
-          </motion.div>
-          <motion.div
-            className='filtertabs-container'
-            {...slideAnimation('up')}
-          >
-            {FilterTabs.map((tab)=>(
-              <Tab
-                key={tab.name}
-                tab={tab}
-                isFilterTab
-                isActiveTab=""
-                handleClick={()=> handleActiveFilterTab(tab.name)}
-              />
-            ))}
-          </motion.div>
-        </>
+        </motion.section>
       )}
     </AnimatePresence>
   )

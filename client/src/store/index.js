@@ -1,14 +1,34 @@
-import { proxy } from 'valtio'
+import { proxy, ref } from 'valtio'
 
-const state = proxy({
-    current: 'home',
-    model: null,
-    color: '#EFBD48',
-    isLogoTexture: true,
-    isFullTexture: false,
-    logoDecal: './threejs.png',
-    fullDecal: './threejs.png',
-    generatedImageUrl: null
+import { Products, firstPlacement } from '../config/products'
+
+export const makeDesign = (product) => ({
+  color: product.defaultColor,
+  // { id, type: 'image' | 'text', placement, x, y, scale, rotation, name,
+  //   assetId (image) | text, font, weight, fill (text) }
+  layers: [],
+  // { assetId, mode: 'repeat' | 'fit', scale } or null
+  pattern: null,
 })
 
-export default state;
+const state = proxy({
+  current: 'home', // 'home' | 'customizer'
+  model: 'tshirt',
+  designs: Object.fromEntries(Object.values(Products).map((p) => [p.id, makeDesign(p)])),
+  // Image data URLs by id. Wrapped in ref() so big strings aren't tracked.
+  assets: ref({}),
+  activePlacement: firstPlacement(Products.tshirt),
+  selectedLayerId: null,
+  showGuides: true,
+  knockoutBackground: true,
+  // Recent AI images: { id, assetId, type, prompt }
+  generated: [],
+  // Bumped to make the canvas redraw (e.g. after an asset loads).
+  revision: 0,
+  historyVersion: 0,
+})
+
+export const currentProduct = () => Products[state.model]
+export const currentDesign = () => state.designs[state.model]
+
+export default state

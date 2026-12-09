@@ -1,70 +1,48 @@
-export const transition = { type: "spring", duration: 0.8 };
+const spring = { type: 'spring', stiffness: 260, damping: 30 }
 
-export const slideAnimation = (direction) => {
+export const reducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+export const fade = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.35 } },
+  exit: { opacity: 0, transition: { duration: 0.2 } },
+}
+
+// A full-screen backdrop stops catching clicks as soon as it starts to close.
+export const backdrop = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, pointerEvents: 'auto', transition: { duration: 0.25 } },
+  exit: { opacity: 0, pointerEvents: 'none', transition: { duration: 0.2 } },
+}
+
+export const slide = (direction = 'up', distance = 24) => {
+  const axis = direction === 'left' || direction === 'right' ? 'x' : 'y'
+  const sign = direction === 'left' || direction === 'up' ? 1 : -1
+  const offset = reducedMotion ? 0 : sign * distance * (axis === 'x' ? -1 : 1)
   return {
-    initial: {
-      x: direction === "left" ? -100 : direction === "right" ? 100 : 0,
-      y: direction === "up" ? 100 : direction === "down" ? -100 : 0,
-      opacity: 0,
-      transition: { ...transition, delay: 0.5 },
-    },
-    animate: {
-      x: 0,
-      y: 0,
-      opacity: 1,
-      transition: { ...transition, delay: 0 },
-    },
-    exit: {
-      x: direction === "left" ? -100 : direction === "right" ? 100 : 0,
-      y: direction === "up" ? 100 : direction === "down" ? -100 : 0,
-      transition: { ...transition, delay: 0 },
-    },
-  };
-};
+    initial: { opacity: 0, [axis]: offset },
+    animate: { opacity: 1, [axis]: 0, transition: spring },
+    exit: { opacity: 0, [axis]: offset, transition: { duration: 0.18 } },
+  }
+}
 
-export const fadeAnimation = {
-  initial: {
-    opacity: 0,
-    transition: { ...transition, delay: 0.5 },
-  },
-  animate: {
-    opacity: 1,
-    transition: { ...transition, delay: 0 },
-  },
-  exit: {
-    opacity: 0,
-    transition: { ...transition, delay: 0 },
-  },
-};
+// One orchestrated entrance for the home page copy.
+export const stagger = {
+  initial: {},
+  animate: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } },
+  exit: {},
+}
 
-export const headTextAnimation = {
-  initial: { x: 100, opacity: 0 },
-  animate: { x: 0, opacity: 1 },
-  transition: {
-    type: "spring",
-    damping: 5,
-    stiffness: 40,
-    restDelta: 0.001,
-    duration: 0.3,
-  },
-};
+export const rise = {
+  initial: { opacity: 0, y: reducedMotion ? 0 : 18 },
+  animate: { opacity: 1, y: 0, transition: spring },
+  exit: { opacity: 0, transition: { duration: 0.15 } },
+}
 
-export const headContentAnimation = {
-  initial: { y: 100, opacity: 0 },
-  animate: { y: 0, opacity: 1 },
-  transition: {
-    type: "spring",
-    damping: 7,
-    stiffness: 30,
-    restDelta: 0.001,
-    duration: 0.6,
-    delay: 0.2,
-    delayChildren: 0.2,
-  },
-};
-
-export const headContainerAnimation = {
-  initial: { x: -100, opacity: 0, transition: { ...transition, delay: 0.5 } },
-  animate: { x: 0, opacity: 1, transition: { ...transition, delay: 0 } },
-  exit: { x: -100, opacity: 0, transition: { ...transition, delay: 0 } },
-};
+export const sheet = {
+  initial: { x: reducedMotion ? 0 : '100%' },
+  animate: { x: 0, transition: { type: 'spring', stiffness: 320, damping: 36 } },
+  exit: { x: reducedMotion ? 0 : '100%', transition: { duration: 0.22 } },
+}

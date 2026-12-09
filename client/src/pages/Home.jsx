@@ -1,71 +1,75 @@
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useSnapshot } from "valtio";
-import { CustomButton } from "../components";
+import { AnimatePresence, motion } from 'framer-motion'
+import { useSnapshot } from 'valtio'
 
-import state from "../store";
+import state from '../store'
+import { ProductList, Products } from '../config/products'
+import { setProduct } from '../store/actions'
+import { fade, rise, stagger } from '../config/motion'
+import { Button, Icon, Logo } from '../components'
 
-import {
-  headContainerAnimation,
-  headContentAnimation,
-  headTextAnimation,
-  slideAnimation,
-} from "../config/motion";
-
-const Payments = () => {
-  const snap = useSnapshot(state);
+const Home = () => {
+  const snap = useSnapshot(state)
 
   return (
     <AnimatePresence>
       {snap.current === 'home' && (
-        <motion.section className="home" {...slideAnimation("left")}>
-          <motion.header {...slideAnimation("down")}>
-            <img
-              src="./threejs.png"
-              alt="logo"
-              className="w-8 h-8 object-contain"
-            />
-          </motion.header>
-          <motion.div className="home-content" {...headContainerAnimation}>
-            <motion.div {...headTextAnimation}>
-              <h1 className="head-text">
-                3D Visualizer <br className="xl:block hidden" />
-                with AI
-              </h1>
+        <motion.section key="home" className="overlay" aria-labelledby="home-title" {...fade}>
+          <header className="topbar">
+            <Logo />
+          </header>
+
+          <div className="home-body passthrough">
+            <motion.div className="home-copy interactive" variants={stagger} initial="initial" animate="animate" exit="exit">
+              <motion.h1 id="home-title" className="display" variants={rise}>
+                Design your merch in 3D
+              </motion.h1>
+
+              <motion.p className="lede" variants={rise}>
+                Pick a product, then add your own artwork, text, or a design AI draws from your words. Export a mockup, a 360° video, or print-ready files.
+              </motion.p>
+
+              <motion.fieldset className="product-picker" variants={rise}>
+                <legend className="field-label mb-2.5">Product</legend>
+                <div className="product-options">
+                  {ProductList.map((product) => (
+                    <label key={product.id} className="product-option">
+                      <input
+                        type="radio"
+                        name="product"
+                        value={product.id}
+                        checked={snap.model === product.id}
+                        onChange={() => setProduct(product.id)}
+                      />
+                      <Icon name={product.icon} />
+                      {product.label}
+                    </label>
+                  ))}
+                </div>
+              </motion.fieldset>
+
+              <motion.div variants={rise}>
+                <Button
+                  variant="primary"
+                  size="large"
+                  onClick={() => {
+                    state.current = 'customizer'
+                    setProduct(state.model)
+                  }}
+                >
+                  Start designing
+                </Button>
+              </motion.div>
             </motion.div>
-            <motion.div
-              {...headContentAnimation}
-              className="flex flex-col gap-5"
-            >
-              <p className="max-w-md font-normal text-gray-600 text-base">
-                Create your unique and exclusive shirt with our brand-new 3D
-                customization tool. <strong>Unleash your imagination</strong>{" "}
-                and define your own
-              </p>
-              <CustomButton
-                type="filled"
-                title="Customize TShirt"
-                handleClick={() => {
-                  state.current = 'customizer';
-                  state.model = 'tshirt';
-                }}
-                customStyles="w-fit px-4 py-2.5 font-bold text-sm"
-              />
-              <CustomButton
-                type="filled"
-                title="Customize Box"
-                handleClick={() => {
-                  state.current = 'customizer';
-                  state.model = 'box';
-                }}
-                customStyles="w-fit px-4 py-2.5 font-bold text-sm"
-              />
-            </motion.div>
-          </motion.div>
+          </div>
+
+          <p className="drag-hint">
+            <Icon name="rotate" size={16} />
+            Drag the {Products[snap.model].label.toLowerCase()} to turn it
+          </p>
         </motion.section>
       )}
     </AnimatePresence>
-  );
-};
+  )
+}
 
-export default Payments;
+export default Home
