@@ -11,6 +11,7 @@ Design merch in 3D, right in the browser. Choose a T-shirt, cap, mug, tote bag o
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
 - [AI image services](#ai-image-services)
+- [Turning AI off](#turning-ai-off)
 - [How printing works](#how-printing-works)
 - [3D models](#3d-models)
 - [Project structure](#project-structure)
@@ -95,6 +96,8 @@ You need [Node.js](https://nodejs.org) 18 or newer.
 
    Without a key the app still works: upload, text, layers and export all run in the browser. Only the AI tab needs the server.
 
+   To hide the AI features completely, see [Turning AI off](#turning-ai-off).
+
 3. Start the server and the client in two terminals:
 
    ```bash
@@ -121,6 +124,22 @@ The original ClipDrop text-to-image API is no longer available. The server now w
 | Stability AI | `STABILITY_API_KEY` | Paid credits | Made by the company behind ClipDrop, so closest to the old results. |
 
 Each service also accepts an optional model setting; see `server/.env.example`.
+
+## Turning AI off
+
+The client has one setting for this. Create `client/.env` (or copy `client/.env.example`) and set:
+
+```bash
+VITE_ENABLE_AI=false
+```
+
+Restart `npm run dev`, or rebuild for production. With AI off:
+
+- the AI tab is hidden
+- the app never calls the image server, so you can host the client without it
+- the home page and page title no longer mention AI
+
+Leave it unset, or set it to `true`, to turn AI back on. It also accepts `0`, `off` and `no` for off.
 
 ## How printing works
 

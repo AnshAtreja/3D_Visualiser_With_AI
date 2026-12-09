@@ -11,6 +11,7 @@ import {
   updatePattern,
 } from '../store/actions'
 import { Products } from '../config/products'
+import { AI_ENABLED } from '../config/features'
 import { layerDpi } from '../print/compose'
 import Button from './Button'
 import Icon from './Icon'
@@ -116,8 +117,8 @@ const LayersPanel = () => {
   if (!layers.length && !design.pattern) {
     return (
       <p className="empty">
-        Nothing printed yet. Add an image, some text or an AI design, then drag it on the {product.label.toLowerCase()}{' '}
-        to place it.
+        Nothing printed yet. Add an image{AI_ENABLED ? ', some text or an AI design' : ' or some text'}, then drag it on
+        the {product.label.toLowerCase()} to place it.
       </p>
     )
   }

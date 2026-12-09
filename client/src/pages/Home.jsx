@@ -5,6 +5,7 @@ import state from '../store'
 import { ProductList, Products } from '../config/products'
 import { setProduct } from '../store/actions'
 import { fade, rise, stagger } from '../config/motion'
+import { AI_ENABLED } from '../config/features'
 import { Button, Icon, Logo } from '../components'
 
 const Home = () => {
@@ -25,7 +26,10 @@ const Home = () => {
               </motion.h1>
 
               <motion.p className="lede" variants={rise}>
-                Pick a product, then add your own artwork, text, or a design AI draws from your words. Export a mockup, a 360° video, or print-ready files.
+                {AI_ENABLED
+                  ? 'Pick a product, then add your own artwork, text, or a design AI draws from your words.'
+                  : 'Pick a product, then add your own artwork and text.'}{' '}
+                Export a mockup, a 360° video, or print-ready files.
               </motion.p>
 
               <motion.fieldset className="product-picker" variants={rise}>

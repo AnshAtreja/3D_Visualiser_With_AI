@@ -18,6 +18,7 @@ import {
 } from '../store/actions'
 import { ProductList, Products } from '../config/products'
 import { getAIStatus } from '../config/api'
+import { AI_ENABLED } from '../config/features'
 import { fade, slide } from '../config/motion'
 import { AIPanel, Button, ColorPanel, ExportMenu, Icon, LayersPanel, TextPanel, UploadPanel } from '../components'
 
@@ -25,9 +26,9 @@ const Tabs = [
   { id: 'color', label: 'Color', icon: 'palette' },
   { id: 'upload', label: 'Image', icon: 'image' },
   { id: 'text', label: 'Text', icon: 'text' },
-  { id: 'ai', label: 'AI', icon: 'sparkle' },
+  AI_ENABLED && { id: 'ai', label: 'AI', icon: 'sparkle' },
   { id: 'layers', label: 'Layers', icon: 'layers' },
-]
+].filter(Boolean)
 
 const isTyping = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
 
@@ -129,7 +130,7 @@ const Customizer = () => {
   useShortcuts(isOpen)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !AI_ENABLED) return
     let cancelled = false
     getAIStatus()
       .then((status) => !cancelled && setAIStatus(status))
@@ -212,9 +213,11 @@ const Customizer = () => {
               <div id="panel-text" role="tabpanel" aria-labelledby="tab-text" className="tab-panel" hidden={activeTab !== 'text'}>
                 <TextPanel onDone={showLayers} />
               </div>
-              <div id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" className="tab-panel" hidden={activeTab !== 'ai'}>
-                <AIPanel status={aiStatus} onDone={showLayers} />
-              </div>
+              {AI_ENABLED && (
+                <div id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" className="tab-panel" hidden={activeTab !== 'ai'}>
+                  <AIPanel status={aiStatus} onDone={showLayers} />
+                </div>
+              )}
               <div id="panel-layers" role="tabpanel" aria-labelledby="tab-layers" className="tab-panel" hidden={activeTab !== 'layers'}>
                 <LayersPanel />
               </div>
