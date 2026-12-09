@@ -1,6 +1,6 @@
 import { throwForResponse } from './util.js'
 
-// Stability AI, the company behind ClipDrop's text-to-image. Paid credits.
+// Stability AI text-to-image. Paid credits.
 // https://platform.stability.ai/docs/api-reference
 const label = 'Stability AI'
 

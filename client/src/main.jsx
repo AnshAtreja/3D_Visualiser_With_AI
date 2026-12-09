@@ -5,7 +5,7 @@ import './index.css'
 import { loadSaved, startAutosave } from './store/persist'
 import { AI_ENABLED } from './config/features'
 
-if (!AI_ENABLED) document.title = '3D Visualizer: design merch in 3D'
+if (!AI_ENABLED) document.title = 'Inkspin: design merch in 3D'
 
 // Restore the last design (quickly, or start fresh), then render.
 Promise.race([loadSaved(), new Promise((r) => setTimeout(r, 1500))]).then(() => {

@@ -1,8 +1,8 @@
 {
-  "name": "server",
+  "name": "inkspin-server",
   "version": "1.0.0",
   "type": "module",
-  "description": "Image generation API for 3D Visualizer",
+  "description": "Image generation API for Inkspin",
   "main": "index.js",
   "engines": {
     "node": ">=18"

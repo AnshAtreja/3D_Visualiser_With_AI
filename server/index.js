@@ -16,7 +16,7 @@ app.use(express.json({ limit: '1mb' }))
 app.use('/api/img', imageRouter)
 
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: '3D Visualizer image API' })
+  res.json({ ok: true, service: 'Inkspin image API' })
 })
 
 app.listen(PORT, () => {

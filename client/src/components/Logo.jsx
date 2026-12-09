@@ -6,7 +6,7 @@ const Logo = () => (
       <circle cx="20" cy="12.5" r="8" fill="#E6007E" style={{ mixBlendMode: 'multiply' }} />
       <circle cx="16" cy="19.5" r="8" fill="#FFE500" style={{ mixBlendMode: 'multiply' }} />
     </svg>
-    3D Visualizer
+    Inkspin
   </span>
 )
 

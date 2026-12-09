@@ -1,8 +1,10 @@
-# 3D Visualizer with AI
+# Inkspin
 
-Design merch in 3D, right in the browser. Choose a T-shirt, cap, mug, tote bag or gift box. Add your own images, text, or designs that AI draws from a description. Drag them around on the model, then export a mockup, a 360° video or print-ready files.
+**Design merch in 3D, right in your browser.**
 
-![Home page with a red T-shirt](assets/home.png)
+Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. Add your own images, text, or artwork that AI draws from a description. Drag your designs around on the 3D model, spin it to see every side, then export a mockup, a 360° video or print-ready files.
+
+![Inkspin home page with a red T-shirt](assets/home.png)
 
 ## Contents
 
@@ -10,12 +12,13 @@ Design merch in 3D, right in the browser. Choose a T-shirt, cap, mug, tote bag o
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
+- [Configuration](#configuration)
 - [AI image services](#ai-image-services)
-- [Turning AI off](#turning-ai-off)
 - [How printing works](#how-printing-works)
 - [3D models](#3d-models)
 - [Project structure](#project-structure)
 - [Scripts](#scripts)
+- [Contributing](#contributing)
 
 ## Screenshots
 
@@ -23,7 +26,7 @@ Design merch in 3D, right in the browser. Choose a T-shirt, cap, mug, tote bag o
 
 ![T-shirt designer with a badge and text on the front](assets/designer.png)
 
-**Text.** Six fonts and any ink color. Here the print area is the back of the shirt.
+**Text.** Six fonts and any ink color, here on the back of the shirt.
 
 ![Text tool with a print on the back of the shirt](assets/text.png)
 
@@ -37,35 +40,46 @@ Design merch in 3D, right in the browser. Choose a T-shirt, cap, mug, tote bag o
 
 ## Features
 
-- **Real print areas.** Each product has named print areas, each with its real size in inches:
-  - T-shirt: front, back and both sleeves
-  - Mug: a wrap around the body
-  - Cap: front panel
-  - Tote bag: front and back
-  - Box: lid and front
+### Design
 
-  Artwork is painted onto the model's surface, so it follows the shape instead of being projected through it.
-- **Layers.** Add as many images and text items as you like to each print area. Move, resize and rotate them with sliders, or drag a print directly on the 3D model. Reorder, duplicate and delete layers.
+- **Five products**, each with its own print areas, sized in inches like the real thing:
+
+  | Product | Print areas |
+  | --- | --- |
+  | T-shirt | Front, back, left sleeve, right sleeve |
+  | Cap | Front panel |
+  | Mug | Wrap around the body |
+  | Tote bag | Front, back |
+  | Gift box | Lid, front |
+
+- **Layers.** Add as many images and text items as you like to each print area. Move, resize and rotate them with sliders, or drag them directly on the 3D model. Reorder, duplicate and delete layers.
 - **Text** in six fonts, in any color.
 - **All-over pattern** behind everything. Repeat it at any size, or stretch it to fill each panel.
-- **AI images** for designs and patterns, with a history of recent results.
+- **Product colors** from a swatch book or a custom color picker.
+- **AI artwork.** Describe a design or a pattern and AI draws it. Recent results stay one click away. AI can be turned off (see [Configuration](#configuration)).
 - **Background removal** for logos on a plain background.
-- **Print quality check.** Shows each image's DPI at its printed size.
-- **Undo and redo.** Keyboard shortcuts:
+
+### Workflow
+
+- **Print quality check.** Each image shows its DPI at the printed size: sharp, fine, or blurry.
+- **Undo and redo**, plus keyboard shortcuts:
 
   | Keys | Action |
   | --- | --- |
   | Ctrl/Cmd+Z | Undo |
   | Shift+Ctrl/Cmd+Z | Redo |
-  | Arrow keys | Nudge (hold Shift for bigger steps) |
+  | Arrow keys | Nudge the selected layer (hold Shift for bigger steps) |
   | Delete | Delete the selected layer |
   | Ctrl/Cmd+D | Duplicate the selected layer |
 
-- **Autosave** in the browser, with a separate design for each product. When you switch product, it offers to copy your design across.
-- **Export:**
-  - a PNG mockup
-  - a 5-second 360° WebM video
-  - one transparent 300 DPI PNG per print area
+- **Autosave** in the browser, with a separate design for each product. When you switch product, Inkspin offers to copy your design across.
+- **Works on phones** as well as desktops.
+
+### Export
+
+- **Mockup:** a PNG of the current view.
+- **360° video:** a 5-second turntable in WebM.
+- **Print files:** one transparent 300 DPI PNG per print area.
 
 ## Tech stack
 
@@ -94,9 +108,7 @@ You need [Node.js](https://nodejs.org) 18 or newer.
    cp .env.example .env
    ```
 
-   Without a key the app still works: upload, text, layers and export all run in the browser. Only the AI tab needs the server.
-
-   To hide the AI features completely, see [Turning AI off](#turning-ai-off).
+   No key? Inkspin still works: images, text, layers and export all run in the browser. Only AI artwork needs the server.
 
 3. Start the server and the client in two terminals:
 
@@ -110,46 +122,53 @@ You need [Node.js](https://nodejs.org) 18 or newer.
 
 4. Open <http://localhost:5173>.
 
-In development, Vite forwards `/api` requests to the server on port 8080. If you host the client and server separately, build the client with `VITE_API_URL` set to the server's address.
+## Configuration
+
+### Client (`client/.env`)
+
+Copy `client/.env.example` to `client/.env`, then restart `npm run dev` or rebuild.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `VITE_ENABLE_AI` | `true` | Set to `false` (or `0`, `off`, `no`) to turn AI off. The AI tab is hidden, the app never calls the image server, and the home page and page title don't mention AI. Use this to host the client on its own. |
+| `VITE_API_URL` | unset | Address of the image server when it's hosted separately, for example `https://api.example.com`. |
+| `VITE_API_PROXY` | `http://localhost:8080` | In development, where Vite forwards `/api` requests. |
+
+### Server (`server/.env`)
+
+Copy `server/.env.example` to `server/.env`.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `IMAGE_PROVIDER` | unset | Which AI service to use: `cloudflare`, `gemini`, `openai` or `stability`. If unset, the server uses the first one in the table below that has a key. |
+| Service keys | unset | See [AI image services](#ai-image-services). |
+| `PORT` | `8080` | Port the server listens on. |
+| `CORS_ORIGIN` | any site | Comma-separated list of sites allowed to call the server, for example `https://inkspin.example.com`. |
 
 ## AI image services
 
-The original ClipDrop text-to-image API is no longer available. The server now works with any of the services below. Put the key for one of them in `server/.env`. If `IMAGE_PROVIDER` is unset, the server uses the first service in this table that has a key.
+Inkspin's server can use any of these services. Put the key for one of them in `server/.env`.
 
 | Service | Keys in `server/.env` | Cost | Notes |
 | --- | --- | --- | --- |
-| Cloudflare Workers AI (FLUX.1 schnell) | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Free daily allowance | Fast. A good default for a student project. |
+| Cloudflare Workers AI (FLUX.1 schnell) | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Free daily allowance | Fast. A good place to start. |
 | Google Gemini | `GEMINI_API_KEY` | Limited free tier, then paid | Get a key from Google AI Studio. Follows prompts well. |
 | OpenAI (`gpt-image-1`) | `OPENAI_API_KEY` | Paid | Best quality. Logos come back with a transparent background. |
-| Stability AI | `STABILITY_API_KEY` | Paid credits | Made by the company behind ClipDrop, so closest to the old results. |
+| Stability AI | `STABILITY_API_KEY` | Paid credits | Strong at illustration styles. |
 
-Each service also accepts an optional model setting; see `server/.env.example`.
+Each service also takes an optional model setting; see `server/.env.example`.
 
-## Turning AI off
-
-The client has one setting for this. Create `client/.env` (or copy `client/.env.example`) and set:
-
-```bash
-VITE_ENABLE_AI=false
-```
-
-Restart `npm run dev`, or rebuild for production. With AI off:
-
-- the AI tab is hidden
-- the app never calls the image server, so you can host the client without it
-- the home page and page title no longer mention AI
-
-Leave it unset, or set it to `true`, to turn AI back on. It also accepts `0`, `off` and `no` for off.
+The server has two routes: `GET /api/img/status` reports whether a service is set up, and `POST /api/img/generate` takes `{ prompt, type }` and returns the image.
 
 ## How printing works
 
-Each product has one 2048 px texture that holds all of its print areas (`client/src/print/compose.js`). The app paints it in this order:
+Each product has one 2048 px texture that holds all of its print areas (`client/src/print/compose.js`). Inkspin paints it in this order:
 
 1. the product color
 2. the all-over pattern
 3. each layer, clipped to its print area
 
-The 3D model shows that texture. The same drawing code renders the 300 DPI print files.
+The 3D model shows that texture, so artwork follows the shape of the product. The same drawing code renders the 300 DPI print files.
 
 `client/src/config/products.js` describes every product: its model, its print areas as rectangles on the texture, and their size in inches.
 
@@ -164,7 +183,7 @@ The cap, mug, tote bag and box in `client/public/models/` were made with [Forma]
 npx -p forma-3d forma eval --scene --out client/public/models/mug.glb models/forma/mug.forma
 ```
 
-Forma builds solid, hard-edged shapes, so it suits rigid products. It can't make clothes. A hoodie, long-sleeve shirt or trousers needs a garment model with sewing-pattern UVs: make one in Blender, Marvelous Designer or CLO, or download one under a suitable licence. It plugs in the same way the T-shirt does: add it to `products.js` with the rectangles of its panels.
+Forma builds solid, hard-edged shapes, so it suits rigid products. Clothing such as a hoodie, long-sleeve shirt or trousers needs a garment model with sewing-pattern UVs: make one in Blender, Marvelous Designer or CLO, or download one under a suitable licence. It plugs in the same way the T-shirt does: add it to `products.js` with the rectangles of its panels.
 
 ## Project structure
 
@@ -174,14 +193,15 @@ client/
   src/
     canvas/           3D scene: camera, product model, print UVs
     components/       Tool panels, buttons, icons, export menu
-    config/           Products, colors, fonts, API calls
+    config/           Products, colors, fonts, feature switches, API calls
     pages/            Home and designer
-    print/            Texture compositor, image and font loading, exports
+    print/            Texture painting, image and font loading, exports
     store/            Design state, undo/redo, autosave
 server/
   providers/          One file per AI image service
   routes/imgAPI.js    /api/img/status and /api/img/generate
-models/forma/         Forma sources for the cap, mug, tote and box
+models/forma/         Forma sources for the cap, mug, tote bag and box
+assets/               README screenshots
 ```
 
 ## Scripts
@@ -191,8 +211,8 @@ models/forma/         Forma sources for the cap, mug, tote and box
 | `client` | `npm run dev` | Start the app with hot reload |
 | `client` | `npm run build` | Production build into `client/dist` |
 | `client` | `npm run lint` | Check the code with ESLint |
-| `server` | `npm run dev` | Start the API and restart it on changes |
-| `server` | `npm start` | Start the API |
+| `server` | `npm run dev` | Start the server and restart it on changes |
+| `server` | `npm start` | Start the server |
 
 ## Contributing
 
