@@ -1,3 +1,4 @@
+import { useEffect, useReducer } from 'react'
 import { useSnapshot } from 'valtio'
 
 import state from '../store'
@@ -13,6 +14,7 @@ import {
 import { Products } from '../config/products'
 import { AI_ENABLED } from '../config/features'
 import { layerDpi } from '../print/compose'
+import { loadImage } from '../print/assets'
 import Button from './Button'
 import Icon from './Icon'
 import { FontPicker, InkPicker } from './TextPanel'
@@ -46,6 +48,12 @@ const Inspector = ({ layer, product }) => {
   const snap = useSnapshot(state)
   const placement = product.placements[layer.placement]
   const dpi = layerDpi(layer, placement, snap.assets)
+  // The DPI needs the image's pixel size; re-render once a new image loads.
+  const [, imageLoaded] = useReducer((n) => n + 1, 0)
+  const src = layer.type === 'image' ? snap.assets[layer.assetId] : null
+  useEffect(() => {
+    if (src && dpi == null) loadImage(src).then(imageLoaded, () => {})
+  }, [src, dpi])
   const q = quality(dpi)
   const set = (changes, key) => updateLayer(layer.id, changes, key)
 

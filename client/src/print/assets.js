@@ -7,31 +7,34 @@ export const setAssetListener = (fn) => {
   onReady = fn
 }
 
-export function getImage(src) {
-  if (!src) return null
+function entryFor(src) {
   let entry = images.get(src)
   if (!entry) {
     const img = new Image()
     entry = { img, ready: false }
+    entry.loaded = new Promise((resolve, reject) => {
+      img.onload = () => {
+        entry.ready = true
+        onReady()
+        resolve(img)
+      }
+      img.onerror = () => reject(new Error('Could not load an image in the design.'))
+    })
+    entry.loaded.catch(() => {})
     images.set(src, entry)
-    img.onload = () => {
-      entry.ready = true
-      onReady()
-    }
     img.src = src
   }
+  return entry
+}
+
+export function getImage(src) {
+  if (!src) return null
+  const entry = entryFor(src)
   return entry.ready ? entry.img : null
 }
 
-export const loadImage = (src) =>
-  new Promise((resolve, reject) => {
-    const cached = getImage(src)
-    if (cached) return resolve(cached)
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('Could not load an image in the design.'))
-    img.src = src
-  })
+// Resolves with the same cached image getImage returns once it has loaded.
+export const loadImage = (src) => entryFor(src).loaded
 
 export const fontSpec = (font, weight, size) => `${weight} ${size}px "${font}"`
 
