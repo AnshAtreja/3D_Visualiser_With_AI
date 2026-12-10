@@ -1335,6 +1335,35 @@ div.layer-main {
   margin-top: 6px;
 }
 
+.design-tools {
+  display: flex;
+}
+
+.design-shared {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.design-shared .link-button {
+  font-size: 13px;
+}
+
+/* Account settings: two forms, the second set apart as destructive. */
+.form-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.form-danger {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-danger {
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
 .toast {
   position: fixed;
   top: 80px;

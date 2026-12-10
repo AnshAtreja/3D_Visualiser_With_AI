@@ -9,7 +9,7 @@ import { ACCOUNTS_ENABLED } from '../config/features'
 export const account = proxy({
   status: ACCOUNTS_ENABLED ? 'checking' : 'off', // 'checking' | 'off' | 'signed-out' | 'signed-in'
   user: null,
-  dialog: null, // 'signin' | 'signup' | 'designs' | null
+  dialog: null, // 'signin' | 'signup' | 'designs' | 'settings' | null
   reason: '', // why the sign-in dialog opened
   message: null, // { text, tone }
 })
@@ -43,6 +43,16 @@ export function signOut() {
   account.status = 'signed-out'
   // Links to saved copies belong to the account that saved them.
   state.cloud = {}
+}
+
+export const changePassword = (passwords) => api.changePassword(passwords)
+
+// Deletes the account and its saved designs, then signs out.
+export async function deleteAccount(password) {
+  await api.deleteAccount({ password })
+  signOut()
+  account.dialog = null
+  flash('Your account and its saved designs were deleted.')
 }
 
 api.onSignInExpired(() => {

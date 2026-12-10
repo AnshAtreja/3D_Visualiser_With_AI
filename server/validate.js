@@ -16,9 +16,13 @@ const text = (value, max, label) => {
 export function account({ name, email, password }, { needName }) {
   const cleanEmail = text(email, 254, 'Email').toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) fail('Enter a valid email address.')
+  return { name: needName ? text(name, 60, 'Name') : undefined, email: cleanEmail, password: checkPassword(password) }
+}
+
+export function checkPassword(password) {
   if (typeof password !== 'string' || password.length < 8) fail('Use a password of at least 8 characters.')
   if (password.length > 128) fail('Use a password of at most 128 characters.')
-  return { name: needName ? text(name, 60, 'Name') : undefined, email: cleanEmail, password }
+  return password
 }
 
 export const designName = (value) => text(value, 80, 'Design name')

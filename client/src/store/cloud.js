@@ -1,7 +1,8 @@
 import state, { currentDesign } from './index'
 import { record, setProduct } from './actions'
 import { captureMockup } from '../print/exporters'
-import { createDesign, getDesign, updateDesign } from '../config/api'
+import { createDesign, getDesign, getSharedDesign, updateDesign } from '../config/api'
+import { flash } from './account'
 
 const loadImg = (src) =>
   new Promise((resolve, reject) => {
@@ -53,16 +54,43 @@ export async function saveDesign(name) {
   return saved
 }
 
-// Opens a saved design. The design it replaces stays one Undo away.
-export async function openDesign(id) {
-  const { design } = await getDesign(id)
+// Puts a design from the server on its product. The design it replaces
+// stays one Undo away.
+function applyDesign(design) {
   const { assets = {}, color, layers = [], pattern = null } = design.data
   Object.assign(state.assets, assets)
   state.current = 'customizer'
   setProduct(design.product)
   record()
   state.designs[design.product] = { color, layers, pattern }
-  state.cloud[design.product] = { id: design.id, name: design.name }
   state.revision++
+}
+
+// Opens one of the user's saved designs; Save then updates it.
+export async function openDesign(id) {
+  const { design } = await getDesign(id)
+  applyDesign(design)
+  state.cloud[design.product] = { id: design.id, name: design.name }
   return design
+}
+
+// The address that opens a shared design in Inkspin.
+export const shareUrl = (shareId) => `${window.location.origin}${window.location.pathname}?shared=${shareId}`
+
+// On start: open the design in a share link (?shared=<id>) as the
+// visitor's own copy, so Save keeps it in their account, not the owner's.
+export async function openSharedFromUrl() {
+  const url = new URL(window.location.href)
+  const shareId = url.searchParams.get('shared')
+  if (!shareId) return
+  url.searchParams.delete('shared')
+  window.history.replaceState(null, '', url)
+  try {
+    const { design } = await getSharedDesign(shareId)
+    applyDesign(design)
+    delete state.cloud[design.product]
+    flash(`Opened a copy of “${design.name}”. Undo brings back what was there before.`)
+  } catch (err) {
+    flash(err.message, 'error')
+  }
 }

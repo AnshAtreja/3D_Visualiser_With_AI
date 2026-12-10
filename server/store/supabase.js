@@ -41,10 +41,11 @@ const toDesign = (r) =>
     product: r.product,
     data: r.data,
     thumbnail: r.thumbnail,
+    shareId: r.share_id ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }
-const SUMMARY = 'id, user_id, name, product, thumbnail, created_at, updated_at'
+const SUMMARY = 'id, user_id, name, product, thumbnail, share_id, created_at, updated_at'
 
 export async function findUserByEmail(email) {
   return toUser(unwrap(await (await db()).from('users').select('*').eq('email', email).maybeSingle()))
@@ -83,6 +84,31 @@ export async function updateDesign(id, userId, changes) {
   const row = { updated_at: new Date().toISOString() }
   for (const key of ['name', 'data', 'thumbnail']) if (changes[key] !== undefined) row[key] = changes[key]
   return toDesign(unwrap(await (await db()).from('designs').update(row).eq('id', id).eq('user_id', userId).select().maybeSingle()))
+}
+
+// Sets or clears (null) the id of a design's public share link.
+export async function setShareId(id, userId, shareId) {
+  return toDesign(unwrap(await (await db()).from('designs').update({ share_id: shareId }).eq('id', id).eq('user_id', userId).select().maybeSingle()))
+}
+
+export async function getSharedDesign(shareId) {
+  return toDesign(unwrap(await (await db()).from('designs').select('*').eq('share_id', shareId).maybeSingle()))
+}
+
+export async function updatePassword(id, passwordHash) {
+  return unwrap(await (await db()).from('users').update({ password_hash: passwordHash }).eq('id', id).select('id')).length > 0
+}
+
+// The designs table deletes a user's designs with them (on delete cascade).
+export async function deleteUser(id) {
+  return unwrap(await (await db()).from('users').delete().eq('id', id).select('id')).length > 0
+}
+
+// For the health check: throws if Supabase can't be reached or the tables are missing.
+export async function ping() {
+  const { error } = await (await db()).from('users').select('id', { count: 'exact', head: true }).limit(1)
+  unwrap({ error })
+  return true
 }
 
 export async function deleteDesign(id, userId) {

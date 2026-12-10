@@ -1,3 +1,5 @@
+import crypto from 'node:crypto'
+
 import express from 'express'
 
 import { MAX_DESIGNS_PER_USER } from '../config.js'
@@ -9,7 +11,15 @@ import * as check from '../validate.js'
 const router = express.Router()
 router.use(requireUser)
 
-const summary = (d) => ({ id: d.id, name: d.name, product: d.product, thumbnail: d.thumbnail, createdAt: d.createdAt, updatedAt: d.updatedAt })
+const summary = (d) => ({
+  id: d.id,
+  name: d.name,
+  product: d.product,
+  thumbnail: d.thumbnail,
+  shareId: d.shareId ?? null,
+  createdAt: d.createdAt,
+  updatedAt: d.updatedAt,
+})
 const full = (d) => ({ ...summary(d), data: d.data })
 
 // An id that isn't a UUID can't match a design.
@@ -64,6 +74,27 @@ router.put(
     if (body.data !== undefined) changes.data = check.designData(body.data)
     if (body.thumbnail !== undefined) changes.thumbnail = check.thumbnail(body.thumbnail)
     res.json({ design: full(found(await store.updateDesign(id, req.user.id, changes))) })
+  }),
+)
+
+// Turns on a read-only share link (/api/shared/<shareId>), or returns the
+// one already on. The link always shows the latest saved version.
+router.post(
+  '/:id/share',
+  handle(async (req, res) => {
+    const id = designId(req)
+    const design = found(await store.getDesign(id, req.user.id))
+    const shareId = design.shareId ?? found(await store.setShareId(id, req.user.id, crypto.randomUUID())).shareId
+    res.json({ shareId })
+  }),
+)
+
+// Turns the share link off; the old link then finds nothing.
+router.delete(
+  '/:id/share',
+  handle(async (req, res) => {
+    found(await store.setShareId(designId(req), req.user.id, null))
+    res.status(204).end()
   }),
 )
 

@@ -1,4 +1,7 @@
 import express from 'express'
+import rateLimit from 'express-rate-limit'
+
+import { aiImagesPerHour } from '../config.js'
 
 import { HttpError, handle, requireUser } from '../middleware.js'
 import { resolveProvider } from '../providers/index.js'
@@ -21,11 +24,23 @@ router.get('/status', (req, res) => {
   res.json({ ready: true, provider: provider.id, label: provider.label, needsLogin: true })
 })
 
+// Each signed-in user may ask for a set number of images an hour, so one
+// account can't run up the provider bill.
+const perUser = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: () => aiImagesPerHour(),
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: () => ({ error: `You can generate ${aiImagesPerHour()} images an hour. Try again later.` }),
+})
+
 // Only signed-in users can generate, so a public server can't be used by
 // anyone to spend the API key's credits.
 router.post(
   '/generate',
   requireUser,
+  perUser,
   handle(async (req, res) => {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : ''
     const type = req.body?.type === 'full' ? 'full' : 'logo'

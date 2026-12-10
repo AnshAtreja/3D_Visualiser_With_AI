@@ -21,4 +21,7 @@ export function jwtSecret() {
 
 export const TOKEN_LIFETIME = '7d'
 export const MAX_DESIGNS_PER_USER = 50
+
+// AI images one signed-in user may ask for per hour (AI_IMAGES_PER_HOUR).
+export const aiImagesPerHour = () => Number.parseInt(process.env.AI_IMAGES_PER_HOUR, 10) || 30
 export const PRODUCTS = ['tshirt', 'cap', 'mug', 'tote', 'box']

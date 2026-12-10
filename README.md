@@ -18,6 +18,7 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 - [3D models](#3d-models)
 - [Project structure](#project-structure)
 - [Scripts](#scripts)
+- [Tests](#tests)
 - [Contributing](#contributing)
 
 ## Screenshots
@@ -79,7 +80,9 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 
 - **Sign up and sign in** with an email and password. Passwords are stored only as bcrypt hashes; the app keeps a signed token (JWT) for 7 days.
 - **Save designs to your account** with the Save button, then reopen them from **My designs** on any browser that reaches the same server. Opening one keeps your previous design one Undo away.
-- **AI needs a sign-in**, so a public server can't be used by anyone to spend your API credits.
+- **Share a design by link** from **My designs**. Anyone with the link opens their own copy, without an account; the link always shows your latest save, and **Stop sharing** turns it off.
+- **Account settings** let you change your password or delete your account, which also deletes your saved designs.
+- **AI needs a sign-in**, and each account can make 30 images an hour (`AI_IMAGES_PER_HOUR`), so a public server can't be used to run up your API bill.
 
 Accounts and designs are stored in [Supabase](https://supabase.com) when the server has its keys. Without them, the server keeps everything in one JSON file (`server/data/db.json`), so it runs with no database to set up. See [Supabase](#supabase).
 
@@ -156,6 +159,7 @@ Copy `server/.env.example` to `server/.env`.
 | `SUPABASE_SERVICE_ROLE_KEY` | unset | The project's `service_role` (or secret) key. It bypasses row-level security, so keep it on the server only. |
 | `DATA_DIR` | `server/data` | Without Supabase: folder for `db.json`, the file holding accounts and saved designs. |
 | `PORT` | `8080` | Port the server listens on. |
+| `AI_IMAGES_PER_HOUR` | `30` | AI images one signed-in user can generate per hour. |
 | `CORS_ORIGIN` | any site | Comma-separated list of sites allowed to call the server, for example `https://inkspin.example.com`. |
 
 ### Supabase
@@ -165,7 +169,9 @@ Use Supabase when the server is deployed, for example on Vercel, where the JSON 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In **SQL Editor**, open a new query, paste [`server/supabase/schema.sql`](server/supabase/schema.sql) and click **Run**. It creates the `users` and `designs` tables with row-level security on, so the public anon key can't read them.
 3. In **Project Settings → API**, copy the **Project URL** and the **service_role** (or secret) key into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `server/.env`.
-4. Restart the server. It prints `Accounts and saved designs: Supabase (…)`.
+4. Restart the server. It prints `Accounts and saved designs: Supabase (…)`, and <http://localhost:8080/api/health> answers `"storage":"supabase"`.
+
+If you created the tables before share links existed, run `schema.sql` again: it adds the `share_id` column and leaves your data alone.
 
 Accounts already saved in the JSON file aren't copied across.
 
@@ -224,12 +230,15 @@ client/
 server/
   app.js              Express app: routes, CORS, errors
   index.js            Local server; api/index.js is the Vercel entry
-  store.js            JSON-file storage for users and designs
+  store/              Storage for users and designs: Supabase or a JSON file
+  supabase/schema.sql Creates the Supabase tables
   middleware.js       Sign-in check (JWT) and error handling
-  routes/auth.js      /api/auth/register, /login, /me
-  routes/designs.js   /api/designs: list, save, open, update, delete
+  routes/auth.js      /api/auth/register, /login, /me, /password
+  routes/designs.js   /api/designs: list, save, open, update, delete, share
   routes/imgAPI.js    /api/img/status and /api/img/generate
+  routes/shared.js    /api/shared/:shareId, the public view of a shared design
   providers/          One file per AI image service
+  test/               Automated server tests
 models/forma/         Forma sources for the cap, mug, tote bag and box
 assets/               README screenshots
 ```
@@ -243,6 +252,13 @@ assets/               README screenshots
 | `client` | `npm run lint` | Check the code with ESLint |
 | `server` | `npm run dev` | Start the server and restart it on changes |
 | `server` | `npm start` | Start the server |
+| `server` | `npm test` | Run the server tests |
+
+## Tests
+
+`npm test` in `server/` runs 49 tests with Node's built-in test runner in about two seconds. They cover sign-up and sign-in, sign-in tokens, saving, opening and sharing designs, changing the password and deleting the account, keeping each user's designs private, input checks, the design, sign-in and AI limits, security headers, the health check and error answers.
+
+The account and design tests run twice: once with the JSON file and once against a small stand-in for Supabase's REST API, so they need no network or Supabase project. The tests never read `server/.env` and use a temporary data folder.
 
 ## Contributing
 

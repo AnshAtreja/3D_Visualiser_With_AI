@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { subscribe, useSnapshot } from 'valtio'
 
 import Canvas from './canvas'
-import { AuthDialog, DesignsDialog, Toast } from './components'
+import { AccountDialog, AuthDialog, DesignsDialog, Toast } from './components'
 import Customizer from './pages/Customizer'
 import Home from './pages/Home'
 import state from './store'
@@ -31,6 +31,7 @@ function App() {
       <Toast />
       <AuthDialog />
       <DesignsDialog />
+      <AccountDialog />
     </main>
   )
 }

@@ -1,3 +1,4 @@
+import AccountDialog from './AccountDialog'
 import AccountMenu from './AccountMenu'
 import AIPanel from './AIPanel'
 import AuthDialog from './AuthDialog'
@@ -14,6 +15,7 @@ import Toast from './Toast'
 import UploadPanel from './UploadPanel'
 
 export {
+  AccountDialog,
   AccountMenu,
   AIPanel,
   AuthDialog,

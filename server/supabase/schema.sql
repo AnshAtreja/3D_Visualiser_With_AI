@@ -21,6 +21,9 @@ create table if not exists public.designs (
   updated_at timestamptz not null default now()
 );
 
+-- Id of the design's public, read-only share link; null when not shared.
+alter table public.designs add column if not exists share_id uuid unique;
+
 create index if not exists designs_user_updated on public.designs (user_id, updated_at desc);
 
 -- Only the Inkspin server, using the service role key, reads and writes

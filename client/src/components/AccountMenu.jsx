@@ -60,6 +60,10 @@ const AccountMenu = () => {
             <Icon name="grid" />
             My designs
           </button>
+          <button type="button" role="menuitem" className="menu-item" onClick={pick(() => openDialog('settings'))}>
+            <Icon name="user" />
+            Account settings
+          </button>
           <button type="button" role="menuitem" className="menu-item" onClick={pick(signOut)}>
             <Icon name="logout" />
             Sign out

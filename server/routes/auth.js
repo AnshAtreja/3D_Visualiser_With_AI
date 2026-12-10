@@ -44,13 +44,50 @@ router.post(
   }),
 )
 
+async function currentUser(req) {
+  const user = check.isUuid(req.user.id) ? await store.findUserById(req.user.id) : null
+  if (!user) throw new HttpError(401, 'This account no longer exists. Sign in again.')
+  return user
+}
+
+// Not 401: the app treats 401 as "signed out".
+async function confirmPassword(user, password, message) {
+  if (typeof password !== 'string' || !(await bcrypt.compare(password, user.passwordHash))) throw new HttpError(400, message)
+}
+
 router.get(
   '/me',
   requireUser,
   handle(async (req, res) => {
-    const user = check.isUuid(req.user.id) ? await store.findUserById(req.user.id) : null
-    if (!user) throw new HttpError(401, 'This account no longer exists. Sign in again.')
-    res.json({ user: publicUser(user) })
+    res.json({ user: publicUser(await currentUser(req)) })
+  }),
+)
+
+router.put(
+  '/password',
+  requireUser,
+  limiter,
+  handle(async (req, res) => {
+    const { currentPassword, newPassword } = req.body ?? {}
+    const user = await currentUser(req)
+    await confirmPassword(user, currentPassword, 'Your current password is incorrect.')
+    const password = check.checkPassword(newPassword)
+    if (password === currentPassword) throw new HttpError(400, 'Choose a new password that differs from the current one.')
+    await store.updatePassword(user.id, await bcrypt.hash(password, 10))
+    res.status(204).end()
+  }),
+)
+
+// Deletes the account and all its saved designs, after the password is confirmed.
+router.delete(
+  '/me',
+  requireUser,
+  limiter,
+  handle(async (req, res) => {
+    const user = await currentUser(req)
+    await confirmPassword(user, req.body?.password, 'That password is incorrect, so the account was kept.')
+    await store.deleteUser(user.id)
+    res.status(204).end()
   }),
 )
 

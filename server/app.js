@@ -1,12 +1,15 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
 
-import { errorHandler } from './middleware.js'
-import { usingSupabase } from './store/index.js'
+import { errorHandler, handle } from './middleware.js'
+import { resolveProvider } from './providers/index.js'
+import { ping, usingSupabase } from './store/index.js'
 import authRouter from './routes/auth.js'
 import designsRouter from './routes/designs.js'
 import imageRouter from './routes/imgAPI.js'
+import sharedRouter from './routes/shared.js'
 
 // The Express app, shared by the local server (index.js) and the
 // serverless entry for Vercel (api/index.js).
@@ -14,6 +17,8 @@ const app = express()
 app.disable('x-powered-by')
 // Behind Vercel's proxy the visitor's address is in X-Forwarded-For.
 app.set('trust proxy', process.env.VERCEL ? 1 : 'loopback')
+// Standard security headers (no MIME sniffing, no framing, HSTS and so on).
+app.use(helmet())
 
 // Allow every origin by default; set CORS_ORIGIN (comma-separated) to lock it down.
 const origins = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()).filter(Boolean)
@@ -24,6 +29,18 @@ app.use(express.json({ limit: '15mb' }))
 app.use('/api/img', imageRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/designs', designsRouter)
+app.use('/api/shared', sharedRouter)
+
+// For uptime checks after deploying: is storage reachable, is AI set up?
+// A storage problem answers 503 through the error handler.
+app.get(
+  '/api/health',
+  handle(async (req, res) => {
+    await ping()
+    res.set('Cache-Control', 'no-store')
+    res.json({ ok: true, storage: usingSupabase() ? 'supabase' : 'json-file', ai: Boolean(resolveProvider().provider) })
+  }),
+)
 
 app.get('/', (req, res) => {
   res.json({ ok: true, service: 'Inkspin API', storage: usingSupabase() ? 'supabase' : 'json-file' })

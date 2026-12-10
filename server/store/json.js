@@ -85,6 +85,35 @@ export const updateDesign = (id, userId, changes) =>
     return design ? Object.assign(design, changes, { updatedAt: now() }) : null
   })
 
+// Sets or clears (null) the id of a design's public share link.
+export const setShareId = (id, userId, shareId) =>
+  write((db) => {
+    const design = db.designs.find((d) => d.id === id && d.userId === userId)
+    if (design) design.shareId = shareId
+    return design ?? null
+  })
+
+export const getSharedDesign = (shareId) => read((db) => db.designs.find((d) => d.shareId === shareId) ?? null)
+
+export const updatePassword = (id, passwordHash) =>
+  write((db) => {
+    const user = db.users.find((u) => u.id === id)
+    if (user) user.passwordHash = passwordHash
+    return Boolean(user)
+  })
+
+// Deletes the user and every design they saved.
+export const deleteUser = (id) =>
+  write((db) => {
+    const count = db.users.length
+    db.users = db.users.filter((u) => u.id !== id)
+    db.designs = db.designs.filter((d) => d.userId !== id)
+    return db.users.length < count
+  })
+
+// For the health check: throws if the file can't be read.
+export const ping = () => read(() => true)
+
 export const deleteDesign = (id, userId) =>
   write((db) => {
     const index = db.designs.findIndex((d) => d.id === id && d.userId === userId)
