@@ -75,6 +75,14 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 - **Autosave** in the browser, with a separate design for each product. When you switch product, Inkspin offers to copy your design across.
 - **Works on phones** as well as desktops.
 
+### Accounts
+
+- **Sign up and sign in** with an email and password. Passwords are stored only as bcrypt hashes; the app keeps a signed token (JWT) for 7 days.
+- **Save designs to your account** with the Save button, then reopen them from **My designs** on any browser that reaches the same server. Opening one keeps your previous design one Undo away.
+- **AI needs a sign-in**, so a public server can't be used by anyone to spend your API credits.
+
+Accounts and designs live in one JSON file on the server (`server/data/db.json`), so there's no database to set up.
+
 ### Export
 
 - **Mockup:** a PNG of the current view.
@@ -86,7 +94,7 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 | Part | Built with |
 | --- | --- |
 | `client/` | React 18, Vite, react-three-fiber, drei, three.js, valtio, Framer Motion, Tailwind CSS |
-| `server/` | Node.js and Express. A small API that turns a text prompt into an image through the AI service you choose. |
+| `server/` | Node.js and Express. Sign-up and sign-in (bcrypt, JWT), saved designs in a JSON file, and AI image generation through the service you choose. |
 | `models/forma/` | [Forma](https://github.com/47thtechcorner/RayCodes_Forma) sources for the cap, mug, tote bag and box |
 
 ## Getting started
@@ -131,6 +139,7 @@ Copy `client/.env.example` to `client/.env`, then restart `npm run dev` or rebui
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `VITE_ENABLE_AI` | `true` | Set to `false` (or `0`, `off`, `no`) to turn AI off. The AI tab is hidden, the app never calls the image server, and the home page and page title don't mention AI. Use this to host the client on its own. |
+| `VITE_ENABLE_ACCOUNTS` | `true` | Set to `false` to hide sign-in, Save and My designs. With this and `VITE_ENABLE_AI` off, the client needs no server. |
 | `VITE_API_URL` | unset | Address of the image server when it's hosted separately, for example `https://api.example.com`. |
 | `VITE_API_PROXY` | `http://localhost:8080` | In development, where Vite forwards `/api` requests. |
 
@@ -142,6 +151,8 @@ Copy `server/.env.example` to `server/.env`.
 | --- | --- | --- |
 | `IMAGE_PROVIDER` | unset | Which AI service to use: `cloudflare`, `gemini`, `openai` or `stability`. If unset, the server uses the first one in the table below that has a key. |
 | Service keys | unset | See [AI image services](#ai-image-services). |
+| `JWT_SECRET` | random per start | Secret that signs sign-in tokens. Set a long random value (`openssl rand -hex 32`) so sign-ins survive a restart. |
+| `DATA_DIR` | `server/data` | Folder for `db.json`, the file holding accounts and saved designs. |
 | `PORT` | `8080` | Port the server listens on. |
 | `CORS_ORIGIN` | any site | Comma-separated list of sites allowed to call the server, for example `https://inkspin.example.com`. |
 
@@ -198,8 +209,14 @@ client/
     print/            Texture painting, image and font loading, exports
     store/            Design state, undo/redo, autosave
 server/
-  providers/          One file per AI image service
+  app.js              Express app: routes, CORS, errors
+  index.js            Local server; api/index.js is the Vercel entry
+  store.js            JSON-file storage for users and designs
+  middleware.js       Sign-in check (JWT) and error handling
+  routes/auth.js      /api/auth/register, /login, /me
+  routes/designs.js   /api/designs: list, save, open, update, delete
   routes/imgAPI.js    /api/img/status and /api/img/generate
+  providers/          One file per AI image service
 models/forma/         Forma sources for the cap, mug, tote bag and box
 assets/               README screenshots
 ```

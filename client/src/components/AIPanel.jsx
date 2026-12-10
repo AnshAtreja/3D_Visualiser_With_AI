@@ -7,6 +7,7 @@ import { PatternIdeas, PromptIdeas } from '../config/constants'
 import { Products } from '../config/products'
 import { removeFlatBackground } from '../config/helpers'
 import { generateImage } from '../config/api'
+import { account, openDialog } from '../store/account'
 import Button from './Button'
 
 const MAX_PROMPT = 1000
@@ -18,7 +19,10 @@ const AIPanel = ({ status, onDone }) => {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
 
-  const notReady = status && !status.ready
+  const acct = useSnapshot(account)
+  // The server only makes images for signed-in users.
+  const needsSignIn = status?.needsLogin && acct.status !== 'signed-in'
+  const notReady = (status && !status.ready) || needsSignIn
   const trimmed = prompt.trim()
 
   const use = async (type, src) => {
@@ -53,7 +57,15 @@ const AIPanel = ({ status, onDone }) => {
           {status.error}
         </p>
       )}
-      {notReady && !status.error && (
+      {needsSignIn && (
+        <div className="notice notice-action">
+          <span>Sign in to make designs with AI.</span>
+          <Button variant="primary" onClick={() => openDialog('signin', 'Sign in to make designs with AI.')}>
+            Sign in
+          </Button>
+        </div>
+      )}
+      {status && !status.ready && !status.error && (
         <p className="notice">
           AI images aren’t set up yet. Add an API key to <code>server/.env</code> and restart the server. The README
           lists the supported services.

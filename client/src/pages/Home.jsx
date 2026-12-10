@@ -6,7 +6,7 @@ import { ProductList, Products } from '../config/products'
 import { setProduct } from '../store/actions'
 import { fade, rise, stagger } from '../config/motion'
 import { AI_ENABLED } from '../config/features'
-import { Button, Icon, Logo } from '../components'
+import { AccountMenu, Button, Icon, Logo } from '../components'
 
 const Home = () => {
   const snap = useSnapshot(state)
@@ -17,6 +17,7 @@ const Home = () => {
         <motion.section key="home" className="overlay" aria-labelledby="home-title" {...fade}>
           <header className="topbar">
             <Logo />
+            <AccountMenu />
           </header>
 
           <div className="home-body passthrough">

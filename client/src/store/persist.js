@@ -35,6 +35,7 @@ export async function loadSaved() {
     }
     Object.assign(state.assets, saved.assets ?? {})
     state.generated = saved.generated ?? []
+    state.cloud = saved.cloud ?? {}
     if (Products[saved.model]) state.model = saved.model
   } catch (err) {
     console.warn('Could not load the saved design', err)
@@ -54,7 +55,7 @@ export function startAutosave() {
       })
       state.generated.forEach((g) => used.add(g.assetId))
       const assets = Object.fromEntries(Object.entries(state.assets).filter(([id]) => used.has(id)))
-      const data = JSON.parse(JSON.stringify({ designs: state.designs, generated: state.generated, model: state.model }))
+      const data = JSON.parse(JSON.stringify({ designs: state.designs, generated: state.generated, model: state.model, cloud: state.cloud }))
       run('readwrite', (s) => s.put({ ...data, assets }, KEY)).catch((err) => console.warn('Autosave failed', err))
     }, 800)
   })

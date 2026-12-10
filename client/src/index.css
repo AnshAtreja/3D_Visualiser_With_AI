@@ -1171,6 +1171,200 @@ div.layer-main {
   vertical-align: -2px;
 }
 
+/* ---------- Accounts ---------- */
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--product) 55%, #fff);
+  cursor: pointer;
+}
+
+.menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-panel);
+}
+
+.dialog-wide {
+  width: min(860px, calc(100vw - 32px));
+}
+
+.dialog::backdrop {
+  background: rgba(29, 36, 51, 0.38);
+  backdrop-filter: blur(3px);
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: -10px;
+}
+
+.dialog-head h2 {
+  font-size: 21px;
+  font-weight: 720;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+}
+
+.dialog-lede {
+  margin-top: -8px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.dialog-foot {
+  font-size: 14px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-button {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.notice-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.empty-state {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.design-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  max-height: 62dvh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.design-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.design-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: var(--ink-3);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.design-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.design-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+}
+
+.design-name {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 6px 6px 6px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  color: #fff;
+  background: var(--ink);
+  box-shadow: var(--shadow-panel);
+  transform: translateX(-50%);
+}
+
+.toast-error {
+  background: var(--danger);
+}
+
+.toast .btn {
+  color: inherit;
+}
+
+.toast .btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1100px) {
@@ -1188,6 +1382,11 @@ div.layer-main {
 }
 
 @media (max-width: 719px) {
+  /* The designer's top bar is full on a phone: the account menu stays on Home. */
+  .topbar-account {
+    display: none;
+  }
+
   .app,
   .app[data-view="home"] {
     --focus-x: 50%;

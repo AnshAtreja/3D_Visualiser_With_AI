@@ -23,6 +23,8 @@ const state = proxy({
   knockoutBackground: true,
   // Recent AI images: { id, assetId, type, prompt }
   generated: [],
+  // Saved copy of each product's design in the account: { id, name }
+  cloud: {},
   // Bumped to make the canvas redraw (e.g. after an asset loads).
   revision: 0,
   historyVersion: 0,

@@ -20,7 +20,7 @@ import { ProductList, Products } from '../config/products'
 import { getAIStatus } from '../config/api'
 import { AI_ENABLED } from '../config/features'
 import { fade, slide } from '../config/motion'
-import { AIPanel, Button, ColorPanel, ExportMenu, Icon, LayersPanel, TextPanel, UploadPanel } from '../components'
+import { AccountMenu, AIPanel, Button, ColorPanel, ExportMenu, Icon, LayersPanel, SaveButton, TextPanel, UploadPanel } from '../components'
 
 const Tabs = [
   { id: 'color', label: 'Color', icon: 'palette' },
@@ -177,7 +177,11 @@ const Customizer = () => {
                 <Button variant="ghost" icon="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo()} onClick={undo} />
                 <Button variant="ghost" icon="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo()} onClick={redo} />
               </div>
+              <SaveButton />
               <ExportMenu />
+              <div className="topbar-account">
+                <AccountMenu />
+              </div>
             </div>
           </header>
 

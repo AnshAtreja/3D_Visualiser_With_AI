@@ -1,5 +1,6 @@
 import express from 'express'
 
+import { HttpError, handle, requireUser } from '../middleware.js'
 import { resolveProvider } from '../providers/index.js'
 import { ProviderError } from '../providers/util.js'
 
@@ -16,37 +17,36 @@ const style = (type, transparent) =>
 
 router.get('/status', (req, res) => {
   const { provider, problem } = resolveProvider()
-  if (!provider) return res.json({ ready: false, provider: null, error: problem ?? undefined })
-  res.json({ ready: true, provider: provider.id, label: provider.label })
+  if (!provider) return res.json({ ready: false, provider: null, needsLogin: true, error: problem ?? undefined })
+  res.json({ ready: true, provider: provider.id, label: provider.label, needsLogin: true })
 })
 
-router.post('/generate', async (req, res) => {
-  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : ''
-  const type = req.body?.type === 'full' ? 'full' : 'logo'
+// Only signed-in users can generate, so a public server can't be used by
+// anyone to spend the API key's credits.
+router.post(
+  '/generate',
+  requireUser,
+  handle(async (req, res) => {
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : ''
+    const type = req.body?.type === 'full' ? 'full' : 'logo'
 
-  if (!prompt) return res.status(400).json({ error: 'Describe the image you want first.' })
-  if (prompt.length > MAX_PROMPT) {
-    return res.status(400).json({ error: `Keep the description under ${MAX_PROMPT} characters.` })
-  }
+    if (!prompt) throw new HttpError(400, 'Describe the image you want first.')
+    if (prompt.length > MAX_PROMPT) throw new HttpError(400, `Keep the description under ${MAX_PROMPT} characters.`)
 
-  const { provider, problem } = resolveProvider()
-  if (!provider) {
-    return res.status(503).json({
-      error: problem ?? 'AI images aren’t set up yet. Add an API key to server/.env and restart the server.',
-    })
-  }
-
-  try {
-    const fullPrompt = `${prompt}. ${style(type, provider.transparentLogos)}`
-    const { base64, mime } = await provider.generate({ prompt: fullPrompt, type })
-    res.json({ photo: base64, mime, provider: provider.id })
-  } catch (error) {
-    if (error instanceof ProviderError) {
-      return res.status(error.status).json({ error: error.message })
+    const { provider, problem } = resolveProvider()
+    if (!provider) {
+      throw new HttpError(503, problem ?? 'AI images aren’t set up yet. Add an API key to server/.env and restart the server.')
     }
-    console.error(`[${provider.label}]`, error)
-    res.status(502).json({ error: `${provider.label} couldn’t be reached. Check your connection and try again.` })
-  }
-})
+
+    try {
+      const { base64, mime } = await provider.generate({ prompt: `${prompt}. ${style(type, provider.transparentLogos)}`, type })
+      res.json({ photo: base64, mime, provider: provider.id })
+    } catch (error) {
+      if (error instanceof ProviderError) throw new HttpError(error.status, error.message)
+      console.error(`[${provider.label}]`, error)
+      throw new HttpError(502, `${provider.label} couldn’t be reached. Check your connection and try again.`)
+    }
+  }),
+)
 
 export default router
