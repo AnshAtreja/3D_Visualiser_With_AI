@@ -1,0 +1,37 @@
+# Render Blueprint: creates the Inkspin API as a free web service from the
+# Dockerfile in server/. See DEPLOY.md for the steps.
+#
+# The database is not created here: Render's free Postgres expires after 30
+# days, so use a free Neon database and paste its URL into DATABASE_URL.
+services:
+  - type: web
+    name: inkspin-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false # postgresql://user:password@host/dbname?sslmode=require (from Neon)
+      - key: JWT_SECRET
+        generateValue: true # random, kept by Render
+      - key: TRUST_PROXY
+        value: "1" # Render sits in front of the server
+      - key: CORS_ORIGIN
+        sync: false # the client's address, e.g. https://inkspin.vercel.app
+      - key: IMAGE_PROVIDER
+        sync: false # cloudflare, gemini, openai or stability (optional)
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: STABILITY_API_KEY
+        sync: false
+      - key: AI_IMAGES_PER_HOUR
+        value: "30"

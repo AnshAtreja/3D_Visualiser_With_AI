@@ -275,6 +275,10 @@ TEST_DATABASE_URL=postgres://postgres:change-me@localhost:5432/postgres npm test
 
 Without `TEST_DATABASE_URL`, the PostgreSQL tests are skipped and the rest still run. The tests never read `server/.env` and use a temporary data folder.
 
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md) for a free setup: the client on Vercel, the API on Render (from `server/Dockerfile`) and the database on Neon.
+
 ## Contributing
 
 Contributions are welcome. Open an issue or a pull request.

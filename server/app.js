@@ -3,6 +3,7 @@ import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 
+import { trustProxy } from './config.js'
 import { errorHandler, handle } from './middleware.js'
 import { resolveProvider } from './providers/index.js'
 import { ping, storageName } from './store/index.js'
@@ -16,7 +17,7 @@ import sharedRouter from './routes/shared.js'
 const app = express()
 app.disable('x-powered-by')
 // Behind Vercel's proxy the visitor's address is in X-Forwarded-For.
-app.set('trust proxy', process.env.VERCEL ? 1 : 'loopback')
+app.set('trust proxy', trustProxy())
 // Standard security headers (no MIME sniffing, no framing, HSTS and so on).
 app.use(helmet())
 

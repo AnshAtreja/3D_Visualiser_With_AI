@@ -19,6 +19,15 @@ export function jwtSecret() {
   return fallbackSecret
 }
 
+// How many proxies sit in front of the server, so the visitor's real address
+// comes from X-Forwarded-For. Vercel and Render put one in front (TRUST_PROXY=1).
+// Locally, only loopback is trusted.
+export const trustProxy = () => {
+  const value = process.env.TRUST_PROXY?.trim()
+  if (value) return /^\d+$/.test(value) ? Number(value) : value
+  return process.env.VERCEL ? 1 : 'loopback'
+}
+
 export const TOKEN_LIFETIME = '7d'
 export const MAX_DESIGNS_PER_USER = 50
 
