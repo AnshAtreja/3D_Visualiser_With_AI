@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { account, backToDesigns, currentWorkspace } from '../store/account'
+import { account, backToDesigns, closeDialog, currentWorkspace } from '../store/account'
 import * as api from '../config/api'
 import Button from './Button'
 import Dialog from './Dialog'
@@ -64,7 +64,8 @@ const CommentsDialog = () => {
   const mine = (comment) => comment.userId && comment.userId === account.user?.id
 
   return (
-    <Dialog open={open} onClose={backToDesigns} title={`Comments on “${design?.name ?? ''}”`}>
+    <Dialog open={open} onClose={closeDialog} onBack={backToDesigns} title="Comments">
+      <p className="dialog-lede">{design?.name}</p>
       {error && (
         <p className="notice notice-error" role="alert">
           {error}
@@ -76,28 +77,41 @@ const CommentsDialog = () => {
         <ul className="comment-list">
           {comments.map((c) => (
             <li key={c.id} className="comment">
-              <div className="comment-head">
-                <span className="layer-title">{c.authorName}</span>
-                <span className="layer-sub">{when.format(new Date(c.createdAt))}</span>
-                {(mine(c) || isOwner) && (
-                  <button type="button" className="link-button" onClick={() => remove(c)}>
-                    Delete
-                  </button>
-                )}
+              <span className="initial" aria-hidden="true">
+                {c.authorName.trim().charAt(0).toUpperCase()}
+              </span>
+              <div className="row-text">
+                <div className="comment-head">
+                  <span className="design-name">{c.authorName}</span>
+                  <span className="field-hint">{when.format(new Date(c.createdAt))}</span>
+                </div>
+                <p className="comment-body">{c.body}</p>
               </div>
-              <p className="comment-body">{c.body}</p>
+              {(mine(c) || isOwner) && (
+                <Button variant="ghost" size="small" icon="trash" aria-label="Delete comment" title="Delete" onClick={() => remove(c)} />
+              )}
             </li>
           ))}
         </ul>
       )}
       <form className="comment-form" onSubmit={post}>
-        <label className="field-label" htmlFor="comment-text">
-          Add a comment
-        </label>
-        <textarea id="comment-text" className="input" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" variant="primary" loading={busy} disabled={busy || !text.trim()}>
-          Post comment
-        </Button>
+        <textarea
+          className="textarea"
+          aria-label="Add a comment"
+          placeholder="Add a comment"
+          rows={3}
+          maxLength={1000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim() && !busy) post(e)
+          }}
+        />
+        <div className="dialog-footer">
+          <Button type="submit" variant="primary" loading={busy} disabled={busy || !text.trim()}>
+            Post
+          </Button>
+        </div>
       </form>
     </Dialog>
   )

@@ -4,7 +4,7 @@ import Button from './Button'
 
 // A modal built on <dialog>: focus stays inside, Escape and a click
 // outside close it.
-const Dialog = ({ open, onClose, title, wide = false, children }) => {
+const Dialog = ({ open, onClose, onBack, title, wide = false, children }) => {
   const ref = useRef(null)
   const titleId = useId()
 
@@ -28,6 +28,7 @@ const Dialog = ({ open, onClose, title, wide = false, children }) => {
       {open && (
         <div className="dialog-body">
           <header className="dialog-head">
+            {onBack && <Button variant="ghost" icon="back" className="dialog-back" aria-label="Back to My designs" onClick={onBack} />}
             <h2 id={titleId}>{title}</h2>
             <Button variant="ghost" icon="close" aria-label="Close" onClick={onClose} />
           </header>

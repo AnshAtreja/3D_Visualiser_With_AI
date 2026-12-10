@@ -143,7 +143,7 @@ const DesignsDialog = () => {
     <Dialog open={open} onClose={closeDialog} title="My designs" wide>
       <div className="workspace-bar">
         <label className="workspace-picker">
-          <span className="field-label">Workspace</span>
+          <span className="sr-only">Workspace</span>
           <select className="input" value={snap.workspaceId ?? ''} onChange={(e) => changeWorkspace(e.target.value)}>
             {snap.workspaces.map((w) => (
               <option key={w.id} value={w.id}>
@@ -154,14 +154,14 @@ const DesignsDialog = () => {
         </label>
         <div className="workspace-actions">
           {workspace && !workspace.personal && (
-            <Button variant="secondary" icon="user" onClick={() => openFor('members', workspace)}>
+            <Button variant="secondary" size="small" icon="user" onClick={() => openFor('members', workspace)}>
               Members
             </Button>
           )}
-          <Button variant="secondary" icon="palette" onClick={() => openFor('kits', workspace)} disabled={!workspace}>
+          <Button variant="secondary" size="small" icon="palette" onClick={() => openFor('kits', workspace)} disabled={!workspace}>
             Brand kits
           </Button>
-          <Button variant="secondary" icon="plus" onClick={newWorkspace}>
+          <Button variant="ghost" size="small" icon="plus" onClick={newWorkspace}>
             New workspace
           </Button>
         </div>
@@ -171,7 +171,7 @@ const DesignsDialog = () => {
         <p className="field-hint">You can look at designs here and comment on them. Ask an editor to change them.</p>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Designs">
+      <div className="tabs tabs-compact" role="tablist" aria-label="Designs">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" className="tab" aria-selected={activeView === id} onClick={() => setView(id)}>
             {label}
@@ -213,26 +213,25 @@ const DesignsDialog = () => {
 
                 {d.deletedAt ? (
                   <div className="design-actions">
-                    <Button variant="secondary" icon="undo" loading={busy === d.id} disabled={!!busy} onClick={() => restore(d)}>
+                    <Button variant="secondary" size="small" icon="undo" loading={busy === d.id} disabled={!!busy} onClick={() => restore(d)}>
                       Restore
                     </Button>
-                    <Button variant="ghost" icon="trash" disabled={!!busy} onClick={() => deleteForGood(d)}>
-                      Delete for good
-                    </Button>
+                    <Button variant="ghost" size="small" icon="trash" className="text-danger" aria-label={`Delete ${d.name} for good`} title="Delete for good" disabled={!!busy} onClick={() => deleteForGood(d)} />
                   </div>
                 ) : (
                   <div className="design-actions">
-                    <Button variant="secondary" loading={busy === d.id} disabled={!!busy} onClick={() => openOne(d)}>
+                    <Button variant="secondary" size="small" block loading={busy === d.id} disabled={!!busy} onClick={() => openOne(d)}>
                       Open
                     </Button>
                     <span className="design-tools">
-                      <Button variant="ghost" icon="copy" aria-label={`Make a copy of ${d.name}`} title="Make a copy" disabled={!!busy} onClick={() => duplicate(d)} />
-                      <Button variant="ghost" icon="history" aria-label={`History of ${d.name}`} title="History" disabled={!!busy} onClick={() => openFor('history', d)} />
-                      <Button variant="ghost" icon="comment" aria-label={`Comments on ${d.name}`} title="Comments" disabled={!!busy} onClick={() => openFor('comments', d)} />
+                      <Button variant="ghost" size="small" icon="copy" aria-label={`Make a copy of ${d.name}`} title="Make a copy" disabled={!!busy} onClick={() => duplicate(d)} />
+                      <Button variant="ghost" size="small" icon="history" aria-label={`History of ${d.name}`} title="History" disabled={!!busy} onClick={() => openFor('history', d)} />
+                      <Button variant="ghost" size="small" icon="comment" aria-label={`Comments on ${d.name}`} title="Comments" disabled={!!busy} onClick={() => openFor('comments', d)} />
                       {canEdit && (
                         <>
                           <Button
                             variant="ghost"
+                            size="small"
                             icon="grid"
                             aria-label={`${d.isTemplate ? 'Stop using' : 'Use'} ${d.name} as a template`}
                             title={d.isTemplate ? 'Stop being a template' : 'Use as template'}
@@ -241,13 +240,14 @@ const DesignsDialog = () => {
                           />
                           <Button
                             variant="ghost"
+                            size="small"
                             icon="link"
                             aria-label={`${d.shareId ? 'Manage the share link for' : 'Share'} ${d.name}`}
                             title="Share by link"
                             disabled={!!busy}
                             onClick={() => openFor('share', d)}
                           />
-                          <Button variant="ghost" icon="trash" aria-label={`Move ${d.name} to the trash`} title="Move to trash" disabled={!!busy} onClick={() => moveToTrash(d)} />
+                          <Button variant="ghost" size="small" icon="trash" aria-label={`Move ${d.name} to the trash`} title="Move to trash" disabled={!!busy} onClick={() => moveToTrash(d)} />
                         </>
                       )}
                     </span>

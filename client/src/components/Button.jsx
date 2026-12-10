@@ -21,6 +21,7 @@ const Button = forwardRef(function Button(
     'btn',
     `btn-${variant}`,
     size === 'large' && 'btn-large',
+    size === 'small' && 'btn-small',
     block && 'btn-block',
     collapse && 'btn-collapse',
     !children && 'btn-icon',

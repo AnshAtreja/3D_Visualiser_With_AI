@@ -9,6 +9,7 @@ import { Products } from '../config/products'
 import { reader, removeFlatBackground } from '../config/helpers'
 import Button from './Button'
 import Icon from './Icon'
+import useKitLogos from './useKitLogos'
 
 const MAX_BYTES = 15 * 1024 * 1024
 
@@ -31,6 +32,7 @@ const UploadPanel = ({ onDone }) => {
 
   const acct = useSnapshot(account)
   const logoKits = acct.kits.filter((k) => k.hasLogo)
+  const logos = useKitLogos(acct.workspaceId, logoKits)
 
   // Adds a brand kit's logo as an image layer on the current placement.
   const addLogo = async (kit) => {
@@ -136,13 +138,15 @@ const UploadPanel = ({ onDone }) => {
           <h2 id="logo-label" className="field-label">
             Brand logos
           </h2>
-          <div className="stack">
+          <div className="logo-tiles">
             {logoKits.map((kit) => (
-              <Button key={kit.id} block disabled={!!busy} onClick={() => addLogo(kit)}>
-                Add {kit.name} logo
-              </Button>
+              <button key={kit.id} type="button" className="logo-tile" disabled={!!busy} aria-label={`Add the ${kit.name} logo`} onClick={() => addLogo(kit)}>
+                {logos[kit.id] && <img src={logos[kit.id]} alt="" />}
+                <span className="truncate">{kit.name}</span>
+              </button>
             ))}
           </div>
+          <span className="field-hint">Choose one to add it as a layer.</span>
         </section>
       )}
     </>

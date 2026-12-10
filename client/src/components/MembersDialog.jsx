@@ -7,10 +7,15 @@ import Button from './Button'
 import Dialog from './Dialog'
 
 const ROLES = [
-  ['editor', 'Editor: can change designs'],
-  ['viewer', 'Viewer: can look and comment'],
-  ['owner', 'Owner: can manage members'],
+  ['editor', 'Editor'],
+  ['viewer', 'Viewer'],
+  ['owner', 'Owner'],
 ]
+const ROLE_HINT = {
+  editor: 'Editors can change and share designs.',
+  viewer: 'Viewers can look and comment.',
+  owner: 'Owners can also manage members.',
+}
 const ROLE_NAME = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' }
 
 // A shared workspace's members. Owners invite by email (the person needs an
@@ -110,81 +115,92 @@ const MembersDialog = () => {
   const ownerCount = members?.filter((m) => m.role === 'owner').length ?? 0
 
   return (
-    <Dialog open={open} onClose={backToDesigns} title={`Members of “${target?.name ?? ''}”`}>
+    <Dialog open={open} onClose={closeDialog} onBack={backToDesigns} title="Members">
+      <p className="dialog-lede">{mine?.name ?? target?.name}</p>
       {error && (
         <p className="notice notice-error" role="alert">
           {error}
         </p>
       )}
+
+      {isOwner && (
+        <form className="kit-field" onSubmit={invite}>
+          <span className="field-label">Invite by email</span>
+          <div className="invite-row">
+            <input className="input" type="email" required aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+            <select className="input role-select" aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
+              {ROLES.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="primary" loading={busy} disabled={busy || !email.trim()}>
+              Invite
+            </Button>
+          </div>
+          <span className="field-hint">{ROLE_HINT[role]} They need an Inkspin account with this email.</span>
+        </form>
+      )}
+
       {!members && !error && <p className="status-line">Loading members…</p>}
       {members?.length > 0 && (
         <ul className="member-list">
-          {members.map((m) => (
-            <li key={m.userId} className="member-row">
-              <span className="design-info">
-                <span className="design-name">{m.name}</span>
-                <span className="layer-sub">{m.email}</span>
-              </span>
-              {isOwner && !(m.role === 'owner' && ownerCount === 1) ? (
-                <select className="input" aria-label={`Role of ${m.name}`} value={m.role} disabled={busy} onChange={(e) => changeRole(m, e.target.value)}>
-                  {ROLES.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label.split(':')[0]}
-                    </option>
+          {members.map((m) => {
+            const lastOwner = m.role === 'owner' && ownerCount === 1
+            const self = m.userId === account.user?.id
+            return (
+              <li key={m.userId} className="member-row">
+                <span className="initial" aria-hidden="true">
+                  {m.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="row-text">
+                  <span className="design-name">{self ? `${m.name} (you)` : m.name}</span>
+                  <span className="field-hint truncate">{m.email}</span>
+                </span>
+                {isOwner && !lastOwner ? (
+                  <select className="input role-select" aria-label={`Role of ${m.name}`} value={m.role} disabled={busy} onChange={(e) => changeRole(m, e.target.value)}>
+                    {ROLES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="role-text">{ROLE_NAME[m.role]}</span>
+                )}
+                {(isOwner || self) &&
+                  !lastOwner &&
+                  (self ? (
+                    <Button variant="ghost" size="small" disabled={busy} onClick={() => remove(m)}>
+                      Leave
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="small" icon="close" aria-label={`Remove ${m.name}`} title="Remove" disabled={busy} onClick={() => remove(m)} />
                   ))}
-                </select>
-              ) : (
-                <span className="layer-sub">{ROLE_NAME[m.role]}</span>
-              )}
-              {(isOwner || m.userId === account.user?.id) && !(m.role === 'owner' && ownerCount === 1) && (
-                <Button variant="ghost" disabled={busy} onClick={() => remove(m)}>
-                  {m.userId === account.user?.id ? 'Leave' : 'Remove'}
-                </Button>
-              )}
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
 
       {isOwner && (
-        <>
-          <form className="invite-form" onSubmit={invite}>
-            <label className="workspace-picker">
-              <span className="field-label">Invite by email</span>
-              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+        <div className="workspace-settings">
+          <form className="kit-field" onSubmit={rename}>
+            <label className="field-label" htmlFor="workspace-name">
+              Workspace name
             </label>
-            <label className="workspace-picker">
-              <span className="field-label">Role</span>
-              <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-                {ROLES.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button type="submit" variant="primary" loading={busy} disabled={busy || !email.trim()}>
-              Add member
-            </Button>
+            <div className="share-link-row">
+              <input id="workspace-name" className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+              <Button type="submit" variant="secondary" disabled={busy || !name.trim() || name.trim() === mine?.name}>
+                Rename
+              </Button>
+            </div>
           </form>
-          <p className="field-hint">The person needs an Inkspin account with this email. Ask them to sign up first if they don’t have one.</p>
-
-          <form className="invite-form" onSubmit={rename}>
-            <label className="workspace-picker">
-              <span className="field-label">Workspace name</span>
-              <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <Button type="submit" variant="secondary" disabled={busy || !name.trim() || name.trim() === target?.name}>
-              Save name
-            </Button>
-          </form>
-
-          <div className="dialog-footer">
-            <Button variant="ghost" icon="trash" disabled={busy} onClick={destroy}>
-              Delete workspace
-            </Button>
-          </div>
-        </>
+          <button type="button" className="link-button text-danger" disabled={busy} onClick={destroy}>
+            Delete this workspace
+          </button>
+        </div>
       )}
     </Dialog>
   )

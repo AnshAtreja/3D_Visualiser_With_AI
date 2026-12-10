@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { account, backToDesigns, currentWorkspace, flash } from '../store/account'
+import { account, backToDesigns, closeDialog, currentWorkspace, flash } from '../store/account'
 import * as api from '../config/api'
 import Button from './Button'
 import Dialog from './Dialog'
@@ -49,7 +49,8 @@ const HistoryDialog = () => {
   }
 
   return (
-    <Dialog open={open} onClose={backToDesigns} title={`History of “${design?.name ?? ''}”`}>
+    <Dialog open={open} onClose={closeDialog} onBack={backToDesigns} title="History">
+      <p className="dialog-lede">{design?.name}</p>
       {error && (
         <p className="notice notice-error" role="alert">
           {error}
@@ -62,12 +63,12 @@ const HistoryDialog = () => {
           {versions.map((v) => (
             <li key={v.id} className="version-row">
               <span className="version-thumb">{v.thumbnail ? <img src={v.thumbnail} alt="" /> : <Icon name="shirt" size={24} />}</span>
-              <span className="design-info">
+              <span className="row-text">
                 <span className="design-name">{v.name}</span>
                 <span className="layer-sub">Saved {when.format(new Date(v.createdAt))}</span>
               </span>
               {canEdit && (
-                <Button variant="secondary" icon="undo" loading={busy === v.id} disabled={!!busy} onClick={() => restore(v)}>
+                <Button variant="secondary" size="small" icon="undo" loading={busy === v.id} disabled={!!busy} onClick={() => restore(v)}>
                   Restore
                 </Button>
               )}

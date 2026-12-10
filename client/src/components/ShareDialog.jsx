@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { account, backToDesigns, flash } from '../store/account'
+import { account, backToDesigns, closeDialog, flash } from '../store/account'
 import { shareUrl } from '../store/cloud'
 import * as api from '../config/api'
 import Button from './Button'
@@ -9,9 +9,9 @@ import Dialog from './Dialog'
 
 const ENDS = [
   { value: 'never', label: 'Never', days: null },
-  { value: '1', label: 'After 1 day', days: 1 },
-  { value: '7', label: 'After 7 days', days: 7 },
-  { value: '30', label: 'After 30 days', days: 30 },
+  { value: '1', label: '1 day', days: 1 },
+  { value: '7', label: '7 days', days: 7 },
+  { value: '30', label: '30 days', days: 30 },
 ]
 const when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -31,7 +31,7 @@ const ShareDialog = () => {
     if (!open) return
     setShareId(design.shareId ?? null)
     setExpiresAt(design.shareExpiresAt ?? null)
-    setEnds(design.shareExpiresAt ? '7' : 'never')
+    setEnds(design.shareExpiresAt ? null : 'never') // an end date doesn't say which choice made it
     setError('')
   }, [open, design])
 
@@ -47,14 +47,18 @@ const ShareDialog = () => {
     }
   }
 
-  const create = () =>
+  // Makes the link, or changes when an existing one ends.
+  const share = (value) =>
     run(async () => {
-      const option = ENDS.find((o) => o.value === ends)
+      const option = ENDS.find((o) => o.value === value) ?? ENDS[0]
       const result = await api.shareDesign(design.id, option.days)
       setShareId(result.shareId)
       setExpiresAt(result.expiresAt)
-      flash('Share link ready. Copy it and send it to anyone.')
+      setEnds(option.value)
+      flash(shareId ? 'End date updated.' : 'Share link ready. Copy it and send it to anyone.')
     })
+
+  const choose = (value) => (shareId ? share(value) : setEnds(value))
 
   const copy = async () => {
     const url = shareUrl(shareId)
@@ -84,54 +88,57 @@ const ShareDialog = () => {
   const ended = expiresAt && new Date(expiresAt) <= new Date()
 
   return (
-    <Dialog open={open} onClose={backToDesigns} title={`Share “${design?.name ?? ''}”`}>
+    <Dialog open={open} onClose={closeDialog} onBack={backToDesigns} title="Share">
+      <p className="dialog-lede">{design?.name}</p>
       {error && (
         <p className="notice notice-error" role="alert">
           {error}
         </p>
       )}
-      {shareId && !ended ? (
-        <>
-          <p className="field-hint">
-            Anyone with the link opens their own copy of this design, without an account. It always shows your latest save.
-            {expiresAt ? ` The link ends on ${when.format(new Date(expiresAt))}.` : ' The link never ends.'}
-          </p>
-          <div className="share-link-row">
-            <input className="input tabular" readOnly value={shareUrl(shareId)} aria-label="Share link" onFocus={(e) => e.target.select()} />
-            <Button variant="secondary" icon="copy" onClick={copy}>
-              Copy
-            </Button>
-          </div>
-        </>
-      ) : (
-        <p className="field-hint">
-          {ended ? 'This link has ended. Make a new one to share again.' : 'This design isn’t shared. Make a link to share a read-only copy.'}
-        </p>
+      <p className="field-hint">
+        {shareId && !ended
+          ? 'Anyone with this link gets their own copy, no account needed. It always shows your latest save.'
+          : ended
+            ? 'This link has ended. Choose how long a new one should last.'
+            : 'Make a read-only link. Anyone with it gets their own copy, no account needed.'}
+      </p>
+
+      {shareId && !ended && (
+        <div className="share-link-row">
+          <input className="input tabular" readOnly value={shareUrl(shareId)} aria-label="Share link" onFocus={(e) => e.target.select()} />
+          <Button variant="primary" icon="copy" onClick={copy}>
+            Copy
+          </Button>
+        </div>
       )}
 
-      <div className="share-options">
-        <label className="workspace-picker">
-          <span className="field-label">Link ends</span>
-          <select className="input" value={ends} onChange={(e) => setEnds(e.target.value)} disabled={busy}>
-            {ENDS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button variant="primary" loading={busy} disabled={busy} onClick={create}>
-          {shareId ? 'Update end date' : 'Make link'}
-        </Button>
+      <div className="kit-field">
+        <span className="field-label" id="share-ends">
+          Link ends after
+        </span>
+        <div className="segmented segmented-fill" role="radiogroup" aria-labelledby="share-ends">
+          {ENDS.map((o) => (
+            <button key={o.value} type="button" role="radio" aria-checked={ends === o.value} disabled={busy} onClick={() => choose(o.value)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+        {shareId && !ended && (
+          <span className="field-hint">{expiresAt ? `Ends on ${when.format(new Date(expiresAt))}.` : 'This link never ends.'}</span>
+        )}
       </div>
 
-      {shareId && (
-        <div className="share-options">
-          <Button variant="secondary" disabled={busy} onClick={regenerate}>
-            Make a new link
-          </Button>
-          <Button variant="ghost" disabled={busy} onClick={stop}>
+      {!shareId || ended ? (
+        <Button variant="primary" block icon="link" loading={busy} disabled={busy} onClick={() => share(ends)}>
+          Make link
+        </Button>
+      ) : (
+        <div className="dialog-footer split">
+          <Button variant="ghost" className="text-danger" disabled={busy} onClick={stop}>
             Stop sharing
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={regenerate}>
+            Replace with a new link
           </Button>
         </div>
       )}

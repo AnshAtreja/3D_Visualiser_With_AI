@@ -14,7 +14,10 @@ const TOP_BAR = 60
 // whose height depends on the screen, so measure it and frame the model there.
 function phoneTarget(size) {
   const selector = state.current === 'home' ? '.home-copy' : '.tool-panel'
-  const obstacle = document.querySelector(selector)?.getBoundingClientRect().top
+  const element = document.querySelector(selector)
+  // The home page scrolls: measure where the text sits before any scrolling.
+  const scrolled = element?.closest('.home')?.scrollTop ?? 0
+  const obstacle = element && element.getBoundingClientRect().top + scrolled
   const bottom = (obstacle ?? size.height * 0.5) - 12
   const available = Math.max(140, bottom - TOP_BAR)
   const desired = Math.min(available * 0.9, size.width * 0.75)

@@ -12,6 +12,9 @@
     "dev": "nodemon index.js",
     "test": "node --test test/*.test.js"
   },
+  "nodemonConfig": {
+    "ignore": ["data/*", "test/*"]
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",

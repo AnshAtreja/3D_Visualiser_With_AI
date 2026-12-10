@@ -57,11 +57,11 @@ const ColorPanel = () => {
                 type="button"
                 className="swatch"
                 aria-pressed={current === hex.toUpperCase()}
-                aria-label={`Brand colour ${hex}`}
+                aria-label={`Brand color ${hex}`}
+                title={hex.toUpperCase()}
                 onClick={() => setColor(hex.toUpperCase())}
               >
                 <span className="swatch-chip" style={{ background: hex }} />
-                <span className="swatch-name tabular">{hex.toUpperCase()}</span>
               </button>
             ))}
           </div>
