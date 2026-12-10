@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs'
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 
+import { handOverWorkspaces } from '../access.js'
 import { TOKEN_LIFETIME } from '../config.js'
 import { HttpError, handle, requireUser, signToken } from '../middleware.js'
 import * as store from '../store/index.js'
@@ -78,7 +79,8 @@ router.put(
   }),
 )
 
-// Deletes the account and all its saved designs, after the password is confirmed.
+// Deletes the account and its personal designs, after the password is confirmed.
+// Shared workspaces it owned are handed to another member first.
 router.delete(
   '/me',
   requireUser,
@@ -86,6 +88,7 @@ router.delete(
   handle(async (req, res) => {
     const user = await currentUser(req)
     await confirmPassword(user, req.body?.password, 'That password is incorrect, so the account was kept.')
+    await handOverWorkspaces(user.id)
     await store.deleteUser(user.id)
     res.status(204).end()
   }),

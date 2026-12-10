@@ -11,6 +11,7 @@ import authRouter from './routes/auth.js'
 import designsRouter from './routes/designs.js'
 import imageRouter from './routes/imgAPI.js'
 import sharedRouter from './routes/shared.js'
+import workspacesRouter from './routes/workspaces.js'
 
 // The Express app, shared by the local server (index.js) and the
 // serverless entry for Vercel (api/index.js).
@@ -30,6 +31,7 @@ app.use(express.json({ limit: '15mb' }))
 app.use('/api/img', imageRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/designs', designsRouter)
+app.use('/api/workspaces', workspacesRouter)
 app.use('/api/shared', sharedRouter)
 
 // For uptime checks after deploying: is storage reachable, is AI set up?

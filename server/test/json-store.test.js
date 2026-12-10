@@ -5,6 +5,7 @@ import { after, before, describe, it } from 'node:test'
 
 import { startApp } from './helpers.js'
 import { accountAndDesignTests } from './suite.js'
+import { workspaceTests } from './workspaces-suite.js'
 
 describe('accounts and designs in the JSON file', () => {
   let app
@@ -21,8 +22,10 @@ describe('accounts and designs in the JSON file', () => {
     assert.equal(db.users.length, 2)
     for (const user of db.users) assert.match(user.passwordHash, /^\$2[aby]\$10\$/)
     assert.ok(!text.includes('correct horse 42'))
-    assert.equal(db.designs.length, 50)
+    assert.equal(db.designs.length, 51, "bob's 50 and alice's design, which is in the trash")
     const leftovers = (await fs.readdir(app.dataDir)).filter((f) => f.endsWith('.tmp'))
     assert.deepEqual(leftovers, [], 'no half-written temp files')
   })
+
+  workspaceTests(() => app, { storage: 'json-file' })
 })

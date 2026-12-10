@@ -29,7 +29,11 @@ export const trustProxy = () => {
 }
 
 export const TOKEN_LIFETIME = '7d'
-export const MAX_DESIGNS_PER_USER = 50
+// Active designs one workspace may hold (trashed ones don't count).
+export const MAX_DESIGNS_PER_WORKSPACE = 50
+// Earlier versions kept per design, and how long a trashed design stays before it is deleted.
+export const VERSIONS_KEPT = 20
+export const TRASH_DAYS = 30
 
 // AI images one signed-in user may ask for per hour (AI_IMAGES_PER_HOUR).
 export const aiImagesPerHour = () => Number.parseInt(process.env.AI_IMAGES_PER_HOUR, 10) || 30

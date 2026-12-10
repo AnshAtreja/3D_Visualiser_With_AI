@@ -5,6 +5,7 @@ import pg from 'pg'
 
 import { createTestDatabase, startApp } from './helpers.js'
 import { accountAndDesignTests } from './suite.js'
+import { workspaceTests } from './workspaces-suite.js'
 
 // Needs a PostgreSQL server the tests may create databases on, e.g.
 //   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm test
@@ -35,11 +36,13 @@ describe('accounts and designs in PostgreSQL', { skip: !ADMIN_URL && 'set TEST_D
         assert.match(user.password_hash, /^\$2[aby]\$10\$/)
       }
       const { rows: [{ n }] } = await client.query('select count(*)::int as n from designs')
-      assert.equal(n, 50, "bob's 50; alice deleted hers and carol's went with her account")
+      assert.equal(n, 51, "bob's 50 and alice's trashed design; carol's went with her account")
       const { rows: indexes } = await client.query("select indexname from pg_indexes where tablename = 'designs'")
-      assert.ok(indexes.some((i) => i.indexname === 'designs_user_updated'))
+      assert.ok(indexes.some((i) => i.indexname === 'designs_workspace_updated'))
     } finally {
       await client.end()
     }
   })
+
+  workspaceTests(() => app, { storage: 'postgres' })
 })
