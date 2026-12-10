@@ -9,9 +9,13 @@ import { ACCOUNTS_ENABLED } from '../config/features'
 export const account = proxy({
   status: ACCOUNTS_ENABLED ? 'checking' : 'off', // 'checking' | 'off' | 'signed-out' | 'signed-in'
   user: null,
-  dialog: null, // 'signin' | 'signup' | 'designs' | 'settings' | null
+  dialog: null, // 'signin' | 'signup' | 'designs' | 'settings' | 'share' | 'history' | 'comments' | 'members' | 'kits' | null
+  target: null, // the design or workspace that a dialog is about
   reason: '', // why the sign-in dialog opened
   message: null, // { text, tone }
+  workspaces: [], // every workspace the user is in
+  workspaceId: null, // the one shown in My designs, and where new saves go
+  kits: [], // brand kit summaries of the current workspace
 })
 
 export const flash = (text, tone = 'info') => {
@@ -24,6 +28,37 @@ export const openDialog = (dialog, reason = '') => {
 }
 export const closeDialog = () => {
   account.dialog = null
+  account.target = null
+}
+
+// Opens a dialog about one design or workspace. Closing it returns to My designs.
+export const openFor = (dialog, target) => {
+  account.target = target
+  account.dialog = dialog
+}
+export const backToDesigns = () => {
+  account.target = null
+  account.dialog = 'designs'
+}
+
+export const currentWorkspace = () => account.workspaces.find((w) => w.id === account.workspaceId) ?? account.workspaces.find((w) => w.personal)
+
+export async function loadWorkspaces() {
+  const { workspaces } = await api.listWorkspaces()
+  account.workspaces = workspaces
+  const kept = workspaces.some((w) => w.id === account.workspaceId)
+  account.workspaceId = kept ? account.workspaceId : (workspaces.find((w) => w.personal) ?? workspaces[0])?.id ?? null
+  await refreshKits()
+}
+
+export async function refreshKits() {
+  const workspace = currentWorkspace()
+  account.kits = workspace ? (await api.listBrandKits(workspace.id)).brandKits : []
+}
+
+export async function setWorkspace(id) {
+  account.workspaceId = id
+  await refreshKits()
 }
 
 function signedIn({ token, user }) {
@@ -32,6 +67,7 @@ function signedIn({ token, user }) {
   account.status = 'signed-in'
   account.dialog = null
   flash(`Signed in as ${user.name}.`)
+  loadWorkspaces().catch(() => {})
 }
 
 export const signIn = async ({ email, password }) => signedIn(await api.login({ email, password }))
@@ -41,6 +77,9 @@ export function signOut() {
   api.setToken(null)
   account.user = null
   account.status = 'signed-out'
+  account.workspaces = []
+  account.workspaceId = null
+  account.kits = []
   // Links to saved copies belong to the account that saved them.
   state.cloud = {}
 }
@@ -70,6 +109,7 @@ export async function initAccount() {
   try {
     account.user = (await api.getMe()).user
     account.status = 'signed-in'
+    loadWorkspaces().catch(() => {})
   } catch {
     if (account.status === 'checking') account.status = 'signed-out'
   }

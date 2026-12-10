@@ -2,7 +2,7 @@ import state, { currentDesign } from './index'
 import { record, setProduct } from './actions'
 import { captureMockup } from '../print/exporters'
 import { createDesign, getDesign, getSharedDesign, updateDesign } from '../config/api'
-import { flash } from './account'
+import { account, flash } from './account'
 
 const loadImg = (src) =>
   new Promise((resolve, reject) => {
@@ -49,7 +49,7 @@ export async function saveDesign(name) {
       if (err.status !== 404) throw err // deleted elsewhere: save a new one
     }
   }
-  saved ??= (await createDesign({ ...body, product })).design
+  saved ??= (await createDesign({ ...body, product, workspaceId: account.workspaceId })).design
   state.cloud[product] = { id: saved.id, name: saved.name }
   return saved
 }

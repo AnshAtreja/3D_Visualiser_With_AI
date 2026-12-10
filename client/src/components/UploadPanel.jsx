@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 
 import state from '../store'
+import { account, currentWorkspace } from '../store/account'
+import { getBrandKit } from '../config/api'
 import { addImageLayer, setPattern } from '../store/actions'
 import { Products } from '../config/products'
 import { reader, removeFlatBackground } from '../config/helpers'
@@ -26,6 +28,24 @@ const UploadPanel = ({ onDone }) => {
     setPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
+
+  const acct = useSnapshot(account)
+  const logoKits = acct.kits.filter((k) => k.hasLogo)
+
+  // Adds a brand kit's logo as an image layer on the current placement.
+  const addLogo = async (kit) => {
+    setBusy('logo')
+    setError('')
+    try {
+      const { brandKit } = await getBrandKit(currentWorkspace().id, kit.id)
+      addImageLayer(brandKit.logo, { name: `${kit.name} logo` })
+      onDone?.()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(null)
+    }
+  }
 
   const pick = (picked) => {
     setError('')
@@ -110,6 +130,21 @@ const UploadPanel = ({ onDone }) => {
           </Button>
         )}
       </div>
+
+      {logoKits.length > 0 && (
+        <section className="panel-section" aria-labelledby="logo-label">
+          <h2 id="logo-label" className="field-label">
+            Brand logos
+          </h2>
+          <div className="stack">
+            {logoKits.map((kit) => (
+              <Button key={kit.id} block disabled={!!busy} onClick={() => addLogo(kit)}>
+                Add {kit.name} logo
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   )
 }

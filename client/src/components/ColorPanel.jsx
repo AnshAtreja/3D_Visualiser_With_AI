@@ -2,6 +2,7 @@ import { HexColorInput, HexColorPicker } from 'react-colorful'
 import { useSnapshot } from 'valtio'
 
 import state from '../store'
+import { account } from '../store/account'
 import { setColor } from '../store/actions'
 import { Swatches } from '../config/constants'
 import { getContrastingColor } from '../config/helpers'
@@ -11,6 +12,8 @@ const ColorPanel = () => {
   const snap = useSnapshot(state)
   const color = snap.designs[snap.model].color
   const current = color.toUpperCase()
+  const acct = useSnapshot(account)
+  const brand = [...new Set(acct.kits.flatMap((k) => k.colors))]
 
   return (
     <>
@@ -41,6 +44,29 @@ const ColorPanel = () => {
           })}
         </div>
       </section>
+
+      {brand.length > 0 && (
+        <section className="panel-section" aria-labelledby="brand-color-label">
+          <h2 id="brand-color-label" className="field-label">
+            Brand colors
+          </h2>
+          <div className="swatches">
+            {brand.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                className="swatch"
+                aria-pressed={current === hex.toUpperCase()}
+                aria-label={`Brand colour ${hex}`}
+                onClick={() => setColor(hex.toUpperCase())}
+              >
+                <span className="swatch-chip" style={{ background: hex }} />
+                <span className="swatch-name tabular">{hex.toUpperCase()}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="panel-section custom-color" aria-labelledby="custom-label">
         <h2 id="custom-label" className="field-label">

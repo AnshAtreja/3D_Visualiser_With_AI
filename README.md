@@ -81,6 +81,13 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 - **Sign up and sign in** with an email and password. Passwords are stored only as bcrypt hashes; the app keeps a signed token (JWT) for 7 days.
 - **Save designs to your account** with the Save button, then reopen them from **My designs** on any browser that reaches the same server. Opening one keeps your previous design one Undo away.
 - **Share a design by link** from **My designs**. Anyone with the link opens their own copy, without an account; the link always shows your latest save, and **Stop sharing** turns it off.
+- **Workspaces** hold designs, brand kits and templates. Everyone has a personal one, and a club can create a shared one and invite members by email as **owner**, **editor** or **viewer**. Viewers look and comment; editors change and share; owners manage members.
+- **Trash:** deleting a design moves it to the trash, where it can be restored for 30 days or deleted for good.
+- **History:** each save keeps the previous version (the last 20), so you can go back to an earlier one.
+- **Templates and copies:** mark a design as a template, and make copies of any design.
+- **Brand kits:** a workspace keeps its colours, fonts and logo. Brand colours appear in the designer, and a logo can be added as a layer.
+- **Comments:** members discuss a design in its comments.
+- **Share links** can end after 1, 7 or 30 days, or never. You can make a new link, which stops the old one from working, or turn sharing off.
 - **Account settings** let you change your password or delete your account, which also deletes your saved designs.
 - **AI needs a sign-in**, and each account can make 30 images an hour (`AI_IMAGES_PER_HOUR`), so a public server can't be used to run up your API bill.
 
