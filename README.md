@@ -81,7 +81,7 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 - **Save designs to your account** with the Save button, then reopen them from **My designs** on any browser that reaches the same server. Opening one keeps your previous design one Undo away.
 - **AI needs a sign-in**, so a public server can't be used by anyone to spend your API credits.
 
-Accounts and designs live in one JSON file on the server (`server/data/db.json`), so there's no database to set up.
+Accounts and designs are stored in [Supabase](https://supabase.com) when the server has its keys. Without them, the server keeps everything in one JSON file (`server/data/db.json`), so it runs with no database to set up. See [Supabase](#supabase).
 
 ### Export
 
@@ -94,7 +94,7 @@ Accounts and designs live in one JSON file on the server (`server/data/db.json`)
 | Part | Built with |
 | --- | --- |
 | `client/` | React 18, Vite, react-three-fiber, drei, three.js, valtio, Framer Motion, Tailwind CSS |
-| `server/` | Node.js and Express. Sign-up and sign-in (bcrypt, JWT), saved designs in a JSON file, and AI image generation through the service you choose. |
+| `server/` | Node.js and Express. Sign-up and sign-in (bcrypt, JWT), saved designs in Supabase (Postgres) or a JSON file, and AI image generation through the service you choose. |
 | `models/forma/` | [Forma](https://github.com/47thtechcorner/RayCodes_Forma) sources for the cap, mug, tote bag and box |
 
 ## Getting started
@@ -152,9 +152,22 @@ Copy `server/.env.example` to `server/.env`.
 | `IMAGE_PROVIDER` | unset | Which AI service to use: `cloudflare`, `gemini`, `openai` or `stability`. If unset, the server uses the first one in the table below that has a key. |
 | Service keys | unset | See [AI image services](#ai-image-services). |
 | `JWT_SECRET` | random per start | Secret that signs sign-in tokens. Set a long random value (`openssl rand -hex 32`) so sign-ins survive a restart. |
-| `DATA_DIR` | `server/data` | Folder for `db.json`, the file holding accounts and saved designs. |
+| `SUPABASE_URL` | unset | Your Supabase project's URL. With this and the key set, accounts and designs are stored in Supabase. |
+| `SUPABASE_SERVICE_ROLE_KEY` | unset | The project's `service_role` (or secret) key. It bypasses row-level security, so keep it on the server only. |
+| `DATA_DIR` | `server/data` | Without Supabase: folder for `db.json`, the file holding accounts and saved designs. |
 | `PORT` | `8080` | Port the server listens on. |
 | `CORS_ORIGIN` | any site | Comma-separated list of sites allowed to call the server, for example `https://inkspin.example.com`. |
+
+### Supabase
+
+Use Supabase when the server is deployed, for example on Vercel, where the JSON file wouldn't last.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, open a new query, paste [`server/supabase/schema.sql`](server/supabase/schema.sql) and click **Run**. It creates the `users` and `designs` tables with row-level security on, so the public anon key can't read them.
+3. In **Project Settings → API**, copy the **Project URL** and the **service_role** (or secret) key into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `server/.env`.
+4. Restart the server. It prints `Accounts and saved designs: Supabase (…)`.
+
+Accounts already saved in the JSON file aren't copied across.
 
 ## AI image services
 

@@ -4,7 +4,7 @@ import rateLimit from 'express-rate-limit'
 
 import { TOKEN_LIFETIME } from '../config.js'
 import { HttpError, handle, requireUser, signToken } from '../middleware.js'
-import { newId, read, write } from '../store.js'
+import * as store from '../store/index.js'
 import * as check from '../validate.js'
 
 const router = express.Router()
@@ -27,13 +27,8 @@ router.post(
   handle(async (req, res) => {
     const { name, email, password } = check.account(req.body ?? {}, { needName: true })
     // Passwords are stored only as bcrypt hashes.
-    const passwordHash = await bcrypt.hash(password, 10)
-    const user = await write((db) => {
-      if (db.users.some((u) => u.email === email)) throw new HttpError(409, 'An account with this email already exists. Sign in instead.')
-      const created = { id: newId(), name, email, passwordHash, createdAt: new Date().toISOString() }
-      db.users.push(created)
-      return created
-    })
+    const user = await store.createUser({ name, email, passwordHash: await bcrypt.hash(password, 10) })
+    if (!user) throw new HttpError(409, 'An account with this email already exists. Sign in instead.')
     res.status(201).json(session(user))
   }),
 )
@@ -43,7 +38,7 @@ router.post(
   limiter,
   handle(async (req, res) => {
     const { email, password } = check.account(req.body ?? {}, { needName: false })
-    const user = await read((db) => db.users.find((u) => u.email === email))
+    const user = await store.findUserByEmail(email)
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) throw new HttpError(401, 'Email or password is incorrect.')
     res.json(session(user))
   }),
@@ -53,7 +48,7 @@ router.get(
   '/me',
   requireUser,
   handle(async (req, res) => {
-    const user = await read((db) => db.users.find((u) => u.id === req.user.id))
+    const user = check.isUuid(req.user.id) ? await store.findUserById(req.user.id) : null
     if (!user) throw new HttpError(401, 'This account no longer exists. Sign in again.')
     res.json({ user: publicUser(user) })
   }),

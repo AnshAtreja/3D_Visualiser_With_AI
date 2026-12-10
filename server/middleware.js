@@ -28,6 +28,14 @@ export function requireUser(req, res, next) {
   }
 }
 
+// Supabase errors usually mean a setup step was missed; say which one.
+function storageMessage(err) {
+  if (['42P01', 'PGRST205'].includes(err.code)) return 'The Supabase tables are missing. Run server/supabase/schema.sql in the Supabase SQL editor.'
+  if (/invalid api key|jwt|unauthorized/i.test(err.message)) return 'Supabase refused the key. Check SUPABASE_SERVICE_ROLE_KEY in server/.env.'
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED/i.test(err.message)) return 'Can’t reach Supabase. Check SUPABASE_URL in server/.env and your internet connection.'
+  return 'The database can’t be reached right now. Try again in a moment.'
+}
+
 // Turns any error into a JSON answer the app can show.
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
@@ -35,5 +43,6 @@ export function errorHandler(err, req, res, next) {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That design is too large to save. Use smaller images.' })
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request body isn’t valid JSON.' })
   console.error(`[${req.method} ${req.originalUrl}]`, err)
+  if (err.storage) return res.status(503).json({ error: storageMessage(err) })
   res.status(500).json({ error: 'Something went wrong on the server.' })
 }

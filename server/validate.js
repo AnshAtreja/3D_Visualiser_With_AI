@@ -1,6 +1,8 @@
 import { PRODUCTS } from './config.js'
 import { HttpError } from './middleware.js'
 
+export const isUuid = (value) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+
 const fail = (message) => {
   throw new HttpError(400, message)
 }

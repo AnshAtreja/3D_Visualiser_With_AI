@@ -3,6 +3,7 @@ import express from 'express'
 import cors from 'cors'
 
 import { errorHandler } from './middleware.js'
+import { usingSupabase } from './store/index.js'
 import authRouter from './routes/auth.js'
 import designsRouter from './routes/designs.js'
 import imageRouter from './routes/imgAPI.js'
@@ -25,7 +26,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/designs', designsRouter)
 
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'Inkspin API' })
+  res.json({ ok: true, service: 'Inkspin API', storage: usingSupabase() ? 'supabase' : 'json-file' })
 })
 
 app.use('/api', (req, res) => res.status(404).json({ error: `No API route for ${req.method} ${req.path}.` }))
