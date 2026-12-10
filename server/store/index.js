@@ -1,12 +1,13 @@
 import * as json from './json.js'
-import * as supabase from './supabase.js'
+import * as postgres from './postgres.js'
 
-// Accounts and designs go to Supabase when SUPABASE_URL and
-// SUPABASE_SERVICE_ROLE_KEY are set, otherwise to a local JSON file.
-// Both offer the same functions, so the routes don't care which is used.
-export const usingSupabase = () => Boolean(process.env.SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())
+// Accounts and designs go to PostgreSQL when DATABASE_URL is set, otherwise
+// to a local JSON file. Both offer the same functions, so the routes don't
+// care which one is used.
+export const usingPostgres = () => Boolean(process.env.DATABASE_URL?.trim())
+export const storageName = () => (usingPostgres() ? 'postgres' : 'json-file')
 
-const backend = () => (usingSupabase() ? supabase : json)
+const backend = () => (usingPostgres() ? postgres : json)
 const call =
   (name) =>
   (...args) =>
@@ -27,3 +28,6 @@ export const getSharedDesign = call('getSharedDesign')
 export const updatePassword = call('updatePassword')
 export const deleteUser = call('deleteUser')
 export const ping = call('ping')
+
+// Closes the database connections, if any are open.
+export const closeStore = () => postgres.close()

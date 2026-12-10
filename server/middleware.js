@@ -28,11 +28,15 @@ export function requireUser(req, res, next) {
   }
 }
 
-// Supabase errors usually mean a setup step was missed; say which one.
+// Database errors usually mean the connection string is wrong or the server
+// is down; say which, so the fix is clear.
 function storageMessage(err) {
-  if (['42P01', 'PGRST205'].includes(err.code)) return 'The Supabase tables are missing. Run server/supabase/schema.sql in the Supabase SQL editor.'
-  if (/invalid api key|jwt|unauthorized/i.test(err.message)) return 'Supabase refused the key. Check SUPABASE_SERVICE_ROLE_KEY in server/.env.'
-  if (/fetch failed|ENOTFOUND|ECONNREFUSED/i.test(err.message)) return 'Can’t reach Supabase. Check SUPABASE_URL in server/.env and your internet connection.'
+  const text = `${err.code ?? ''} ${err.message ?? ''}`
+  if (/invalid url|invalid connection string|must be a string/i.test(text)) return 'DATABASE_URL isn’t a valid address. It should look like postgres://user:password@host:5432/database. Check server/.env.'
+  if (err.code === '28P01' || err.code === '28000') return 'The database refused the username or password. Check DATABASE_URL in server/.env.'
+  if (err.code === '3D000') return 'The database named in DATABASE_URL doesn’t exist. Create it, or fix the name in server/.env.'
+  if (['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ECONNRESET'].includes(err.code) || /timeout|terminated|connect/i.test(text))
+    return 'Can’t reach the database. Check DATABASE_URL in server/.env, and that the database is running.'
   return 'The database can’t be reached right now. Try again in a moment.'
 }
 

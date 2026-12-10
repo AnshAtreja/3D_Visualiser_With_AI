@@ -5,7 +5,7 @@ import helmet from 'helmet'
 
 import { errorHandler, handle } from './middleware.js'
 import { resolveProvider } from './providers/index.js'
-import { ping, usingSupabase } from './store/index.js'
+import { ping, storageName } from './store/index.js'
 import authRouter from './routes/auth.js'
 import designsRouter from './routes/designs.js'
 import imageRouter from './routes/imgAPI.js'
@@ -38,12 +38,12 @@ app.get(
   handle(async (req, res) => {
     await ping()
     res.set('Cache-Control', 'no-store')
-    res.json({ ok: true, storage: usingSupabase() ? 'supabase' : 'json-file', ai: Boolean(resolveProvider().provider) })
+    res.json({ ok: true, storage: storageName(), ai: Boolean(resolveProvider().provider) })
   }),
 )
 
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'Inkspin API', storage: usingSupabase() ? 'supabase' : 'json-file' })
+  res.json({ ok: true, service: 'Inkspin API', storage: storageName() })
 })
 
 app.use('/api', (req, res) => res.status(404).json({ error: `No API route for ${req.method} ${req.path}.` }))

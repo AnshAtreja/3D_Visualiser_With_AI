@@ -84,7 +84,7 @@ Inkspin is a 3D merch designer for a T-shirt, cap, mug, tote bag and gift box. A
 - **Account settings** let you change your password or delete your account, which also deletes your saved designs.
 - **AI needs a sign-in**, and each account can make 30 images an hour (`AI_IMAGES_PER_HOUR`), so a public server can't be used to run up your API bill.
 
-Accounts and designs are stored in [Supabase](https://supabase.com) when the server has its keys. Without them, the server keeps everything in one JSON file (`server/data/db.json`), so it runs with no database to set up. See [Supabase](#supabase).
+Accounts and designs are stored in PostgreSQL when the server has a `DATABASE_URL`. Without one, the server keeps everything in one JSON file (`server/data/db.json`), so it runs with no database to set up. See [PostgreSQL](#postgresql).
 
 ### Export
 
@@ -97,7 +97,7 @@ Accounts and designs are stored in [Supabase](https://supabase.com) when the ser
 | Part | Built with |
 | --- | --- |
 | `client/` | React 18, Vite, react-three-fiber, drei, three.js, valtio, Framer Motion, Tailwind CSS |
-| `server/` | Node.js and Express. Sign-up and sign-in (bcrypt, JWT), saved designs in Supabase (Postgres) or a JSON file, and AI image generation through the service you choose. |
+| `server/` | Node.js and Express. Sign-up and sign-in (bcrypt, JWT), saved designs in PostgreSQL or a JSON file, and AI image generation through the service you choose. |
 | `models/forma/` | [Forma](https://github.com/47thtechcorner/RayCodes_Forma) sources for the cap, mug, tote bag and box |
 
 ## Getting started
@@ -155,25 +155,34 @@ Copy `server/.env.example` to `server/.env`.
 | `IMAGE_PROVIDER` | unset | Which AI service to use: `cloudflare`, `gemini`, `openai` or `stability`. If unset, the server uses the first one in the table below that has a key. |
 | Service keys | unset | See [AI image services](#ai-image-services). |
 | `JWT_SECRET` | random per start | Secret that signs sign-in tokens. Set a long random value (`openssl rand -hex 32`) so sign-ins survive a restart. |
-| `SUPABASE_URL` | unset | Your Supabase project's URL. With this and the key set, accounts and designs are stored in Supabase. |
-| `SUPABASE_SERVICE_ROLE_KEY` | unset | The project's `service_role` (or secret) key. It bypasses row-level security, so keep it on the server only. |
-| `DATA_DIR` | `server/data` | Without Supabase: folder for `db.json`, the file holding accounts and saved designs. |
+| `DATABASE_URL` | unset | PostgreSQL connection string, for example `postgres://user:password@host:5432/inkspin`. With it set, accounts and designs are stored in PostgreSQL. Add `?sslmode=require` when your host needs TLS. |
+| `DATA_DIR` | `server/data` | Without `DATABASE_URL`: folder for `db.json`, the file holding accounts and saved designs. |
 | `PORT` | `8080` | Port the server listens on. |
 | `AI_IMAGES_PER_HOUR` | `30` | AI images one signed-in user can generate per hour. |
 | `CORS_ORIGIN` | any site | Comma-separated list of sites allowed to call the server, for example `https://inkspin.example.com`. |
 
-### Supabase
+### PostgreSQL
 
-Use Supabase when the server is deployed, for example on Vercel, where the JSON file wouldn't last.
+Set `DATABASE_URL` to use PostgreSQL. Any PostgreSQL 13 or newer works: one on your machine, one in Docker, or a hosted service such as Neon, Railway or Amazon RDS. The server creates its two tables (`users` and `designs`) the first time it connects, and does nothing harmful if they already exist.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, open a new query, paste [`server/supabase/schema.sql`](server/supabase/schema.sql) and click **Run**. It creates the `users` and `designs` tables with row-level security on, so the public anon key can't read them.
-3. In **Project Settings → API**, copy the **Project URL** and the **service_role** (or secret) key into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `server/.env`.
-4. Restart the server. It prints `Accounts and saved designs: Supabase (…)`, and <http://localhost:8080/api/health> answers `"storage":"supabase"`.
+To run one locally with Docker:
 
-If you created the tables before share links existed, run `schema.sql` again: it adds the `share_id` column and leaves your data alone.
+```bash
+docker run --name inkspin-db -e POSTGRES_PASSWORD=change-me -p 5432:5432 -d postgres:16
+```
 
-Accounts already saved in the JSON file aren't copied across.
+Then put this in `server/.env`:
+
+```bash
+DATABASE_URL=postgres://postgres:change-me@localhost:5432/postgres
+```
+
+Restart the server. It prints `Accounts and saved designs: PostgreSQL (…)`, and <http://localhost:8080/api/health> answers `"storage":"postgres"`. If it can't connect, the health check and the sign-up screen say why: a wrong password, a database name that doesn't exist, or a host that can't be reached.
+
+For a deployed server, for example on Vercel, use a hosted PostgreSQL and its connection string, with `?sslmode=require` at the end if the host asks for TLS. Set `DATABASE_URL` in the host's project settings, not in the repository.
+
+Accounts saved in the JSON file aren’t copied across automatically. There is no tool for that yet, so sign up again after switching.
+
 
 ## AI image services
 
@@ -230,8 +239,8 @@ client/
 server/
   app.js              Express app: routes, CORS, errors
   index.js            Local server; api/index.js is the Vercel entry
-  store/              Storage for users and designs: Supabase or a JSON file
-  supabase/schema.sql Creates the Supabase tables
+  store/              Storage for users and designs: PostgreSQL or a JSON file
+  db/schema.js        Creates the PostgreSQL tables
   middleware.js       Sign-in check (JWT) and error handling
   routes/auth.js      /api/auth/register, /login, /me, /password
   routes/designs.js   /api/designs: list, save, open, update, delete, share
@@ -258,7 +267,13 @@ assets/               README screenshots
 
 `npm test` in `server/` runs 49 tests with Node's built-in test runner in about two seconds. They cover sign-up and sign-in, sign-in tokens, saving, opening and sharing designs, changing the password and deleting the account, keeping each user's designs private, input checks, the design, sign-in and AI limits, security headers, the health check and error answers.
 
-The account and design tests run twice: once with the JSON file and once against a small stand-in for Supabase's REST API, so they need no network or Supabase project. The tests never read `server/.env` and use a temporary data folder.
+The account and design tests run twice: once with the JSON file and once with PostgreSQL. The PostgreSQL run needs a server you can create databases on. Point `TEST_DATABASE_URL` at it, and the tests create and then drop a temporary database of their own:
+
+```bash
+TEST_DATABASE_URL=postgres://postgres:change-me@localhost:5432/postgres npm test
+```
+
+Without `TEST_DATABASE_URL`, the PostgreSQL tests are skipped and the rest still run. The tests never read `server/.env` and use a temporary data folder.
 
 ## Contributing
 

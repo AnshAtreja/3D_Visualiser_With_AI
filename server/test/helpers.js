@@ -3,7 +3,36 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import pg from 'pg'
+
+import { closeStore } from '../store/index.js'
+
 export const SECRET = 'test-secret-for-inkspin-tests'
+
+// A fresh, empty database on the server at TEST_DATABASE_URL, for one test run.
+// Returns its connection string and a function that deletes it again.
+export async function createTestDatabase(adminUrl) {
+  const name = `inkspin_test_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
+  const admin = new pg.Client({ connectionString: adminUrl })
+  await admin.connect()
+  try {
+    await admin.query(`create database ${name}`)
+  } finally {
+    await admin.end()
+  }
+  const url = new URL(adminUrl)
+  url.pathname = `/${name}`
+  const drop = async () => {
+    const client = new pg.Client({ connectionString: adminUrl })
+    await client.connect()
+    try {
+      await client.query(`drop database if exists ${name} with (force)`)
+    } finally {
+      await client.end()
+    }
+  }
+  return { url: url.toString(), drop }
+}
 
 // Starts the app on a free port with a clean environment: server/.env is
 // not read, so tests never use real keys or touch real data.
@@ -13,8 +42,7 @@ export async function startApp(env = {}) {
     DOTENV_CONFIG_PATH: path.join(dataDir, 'no-such.env'),
     DATA_DIR: dataDir,
     JWT_SECRET: SECRET,
-    SUPABASE_URL: '',
-    SUPABASE_SERVICE_ROLE_KEY: '',
+    DATABASE_URL: '',
     AI_IMAGES_PER_HOUR: '5',
     ...env,
   })
@@ -38,6 +66,7 @@ export async function startApp(env = {}) {
   async function close() {
     server.closeAllConnections()
     await new Promise((resolve) => server.close(resolve))
+    await closeStore()
     await fs.rm(dataDir, { recursive: true, force: true })
   }
 
